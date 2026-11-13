@@ -1,0 +1,31 @@
+# 固件测试
+
+## Efls 片内 Flash 实板回归
+
+[测试源码](efls/board.c) 通过 Efls 对外接口验证片内 Flash。测试镜像有独立的入口，使用和应用相同的链接脚本与驱动。刷入后先等 GDB 触发，然后备份 Efls 区、执行用例并恢复数据。
+
+| 用例 | 检查内容 |
+| --- | --- |
+| 参数与边界 | 空区间、末字节、越界偏移、长度溢出、缓冲区地址回绕、空指针、写入对齐、读入 Flash 和写入源与 Efls 重叠 |
+| 擦除与时基 | 模拟核心时钟不可用时拒绝擦写并保留内容，正常擦除后整扇区判空 |
+| 写入与校验 | 非对齐源、多块写入、跨块读取、末尾编程、比较相同和不同内容 |
+| Flash word 规则 | 全 `0xFF` 块可在同次擦除后继续编程。重复编程和混合空块、已写块的请求会被预检拒绝 |
+| 恢复 | 第 7 扇区恢复后再次比较。GDB 检查控制器空闲并已上锁 |
+
+### 构建与执行
+
+在 Windows PowerShell 中从项目根目录运行。构建环境与项目的 Release 预设相同。脚本使用 CubeProgrammer 2.23.0、ST-LINK GDB Server 7.14.0+st.2、GNU GDB 和 Arm GCC 14.3.1+st.2。工具包根目录可用 `-Bundles` 指定。 [命令行工具链](../docs/toolchain/stlink-gdb-cli.md)
+
+```powershell
+cmake --preset EflsBoardTest
+cmake --build --preset EflsBoardTest
+$bundles = Join-Path $env:LOCALAPPDATA 'stm32cube/bundles'
+$programmer = Join-Path $bundles 'programmer/2.23.0/bin/STM32_Programmer_CLI.exe'
+& $programmer -l stlink
+$probe = Read-Host '输入 NUCLEO-H7S3L8 对应的 ST-LINK SN'
+.\tests\efls\run-board.ps1 -ProbeSerial $probe
+```
+
+脚本将测试镜像的装载范围限制在第 0 扇区。通过 SWD 备份片内 64 KiB 后，烧录测试镜像并启动测试。测试固件在第 7 扇区做擦写并恢复原字节，主机脚本恢复第 0 扇区的原固件并比较整片读回的 SHA-256。备份与日志保存在项目已忽略的 `flash-backups/efls-tests/` 下。测试期间保持板卡供电并关闭占用该探针的其他调试会话。
+
+通过时 `failureLine` 为 0、`backupStatus` 和 `restoreStatus` 均为 `EFLS_OK`，并打印整片恢复校验结果。失败时先看 `test.log`、`test.err` 和原始备份 `internal-before.bin`。`failureLine` 指向源码中失败的断言，`actual` 和 `expected` 分别记录实测值和预期值。若整片恢复校验失败，保留原始备份，定位差异扇区后再恢复。 [Efls 接口与实板记录](../docs/firmware/efls.md)

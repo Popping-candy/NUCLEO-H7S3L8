@@ -8,13 +8,24 @@ Efls 是 STM32H7S3L8H6 的片内用户 Flash 驱动。Fls 留给板载外置 NOR
 | --- | --- |
 | Efls_Read | 读任意区内字节，调用者提供可写缓冲区。 |
 | Efls_BlankCheck | 检查区间的可见字节是否全为 0xFF。 |
+| Efls_Compare | 将区内数据与期望缓冲区逐字节比较，不一致返回 EFLS_VERIFY_FAILED。 |
 | Efls_Erase | 以 8 KiB 扇区为单位。当前调用参数为偏移 0、长度 EFLS_SECTOR_SIZE。擦除后检查全扇区。 |
 | Efls_Write | 偏移和长度均按 16 字节对齐。要求目标区为擦除态，逐 Flash word 编程并读回。全 FF 块保持擦除态。 |
 | Efls_GetLastFlashFlags | 读取最近一次实际擦写操作捕获的 FLASH_ISR。 |
 
 [HAL](../../Drivers/Efls/hal/Efls.h) 定义接口与返回值。[DRV](../../Drivers/Efls/drv/Efls_Drv.c) 做边界、对齐和读回检查。[寄存器层](../../Drivers/Efls/reg/Efls_Reg.c) 解锁控制器、发起操作、轮询 BUSY/QW、检查错误并上锁。启动代码把擦写例程复制到 AXI SRAM。它沿用链接脚本现有的 .RamFunc 机制，链接了该例程的镜像会产生一个同时包含可写数据与可执行代码的 RAM 段，GNU ld 会提示 RWX。
 
-接口用于启动后从线程上下文同步调用。擦写期间屏蔽可屏蔽中断。当前擦写要求 D-Cache 关闭。多块写入可能在部分完成后返回错误。每次擦除或 16 字节编程用 DWT 计时，轮询预算为 3 秒。计数器不可用时在发起操作前返回 `EFLS_TIMEBASE_UNAVAILABLE`。超时时若控制器仍忙，保留操作位，等后续调用确认空闲再清理。600 MHz 档的擦写回归见 [验证报告](clock-600mhz-report.md)。读取接口按普通内存映射读取，Flash ECC 的异常处理仍遵循芯片机制。 [DS14359](https://www.st.com/resource/en/datasheet/stm32h7s3l8.pdf) · [RM0477](https://www.st.com/resource/en/reference_manual/rm0477-stm32h7rx7sx-armbased-32bit-mcus-stmicroelectronics.pdf) · [ST 器件头文件](https://github.com/STMicroelectronics/cmsis-device-h7rs/blob/main/Include/stm32h7s3xx.h)
+接口用于启动后从线程上下文同步调用。Read、BlankCheck 和 Compare 支持区内零长度请求。Read 拒绝将片内用户 Flash 作为非空目标，Read、Compare 和 Write 拒绝回绕的缓冲区地址。调用者负责提供有效的可读或可写缓冲区。擦写期间屏蔽可屏蔽中断。当前擦写要求 D-Cache 关闭。多块写入可能在部分完成后返回错误。每次擦除或 16 字节编程用 DWT 计时，轮询预算为 3 秒。计数器不可用时在发起操作前返回 `EFLS_TIMEBASE_UNAVAILABLE`。超时时若控制器仍忙，保留操作位，等后续调用确认空闲后清理迟到的状态标志并上锁。超时是 RAM 中的轮询预算，若硬件仍忙，返回到同 Bank 的代码时仍可能等待取指。600 MHz 档的擦写回归见 [验证报告](clock-600mhz-report.md)。读取接口按普通内存映射读取，Flash ECC 的异常处理仍遵循芯片机制。 [DS14359](https://www.st.com/resource/en/datasheet/stm32h7s3l8.pdf) · [RM0477](https://www.st.com/resource/en/reference_manual/rm0477-stm32h7rx7sx-armbased-32bit-mcus-stmicroelectronics.pdf) · [ST 器件头文件](https://github.com/STMicroelectronics/cmsis-device-h7rs/blob/main/Include/stm32h7s3xx.h)
+
+## 回归测试
+
+使用 `EflsBoardTest` 预设构建独立测试镜像。脚本会先备份、再触发擦写测试，并比对恢复后的片内 Flash。 [测试步骤](../../tests/README.md)
+
+## 2026-11-12 自动化实板回归
+
+- NUCLEO-H7S3L8（MB1737），STM32H7S3L8H6 硅版本 Rev B。Arm GCC 和 GDB 14.3.1、CubeProgrammer 2.23.0、ST-LINK GDB Server 7.14.0，SWD 1 MHz、AP 1。
+- `EflsBoardTest` 占用 6,364 B 片内 Flash。CubeProgrammer 仅擦写第 0 扇区来切换镜像。测试固件在 600 MHz 运行，51 项断言通过，`failureLine=0`。GDB 读回 `FLASH_CR=0x1`、`FLASH_SR=0x0`，控制器已上锁且空闲。
+- 脚本备份并恢复原应用，第 7 扇区由测试固件恢复。测试前后读回的整片 64 KiB 字节一致。GDB 分离后，原应用在 COM7 以 115200 8N1 正确回显 6 个测试字节。
 
 ## 2026-11-09 实板验证
 

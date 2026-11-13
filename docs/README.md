@@ -2,7 +2,7 @@
 
 [返回项目首页](../README.md)
 
-[后续模块路线图](firmware/roadmap.md)
+[后续模块路线图](firmware/roadmap.md) · [固件测试](../tests/README.md)
 
 ## 当前进度
 

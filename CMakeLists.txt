@@ -26,6 +26,13 @@ add_executable(${PROJECT_NAME})
 # Include additional CMake files for flags, components, and files
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/flags.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/components.cmake)
+option(EFLS_BOARD_TEST "Build the on-target Efls regression entry point" OFF)
+if(EFLS_BOARD_TEST)
+  set(APP_MAIN_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/tests/efls/board.c")
+  target_compile_options(${PROJECT_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-g3>)
+else()
+  set(APP_MAIN_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/Src/main.c")
+endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/files.cmake)
 
 # Add sources to executable/library

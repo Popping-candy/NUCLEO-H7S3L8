@@ -13,6 +13,32 @@ static bool Efls_InRange(uint32 offset, uint32 length)
     return offset <= EFLS_REGION_SIZE && length <= EFLS_REGION_SIZE - offset;
 }
 
+static bool Efls_BufferValid(const void *buffer, uint32 length)
+{
+    /* 按最后一个字节检查地址回绕。长度为零时不会访问缓冲区。 */
+    return length == 0U || (buffer != NULL && (uintptr_t)buffer <= UINTPTR_MAX - (length - 1U));
+}
+
+/* 调用方已校验缓冲区长度。用地址差判断，避免计算可能回绕的结束地址。 */
+static bool Efls_Overlaps(uintptr_t start, uint32 length, uintptr_t regionStart, uintptr_t regionEnd)
+{
+    if (length == 0U) {
+        return false;
+    }
+    return start < regionStart ? regionStart - start < length : start < regionEnd;
+}
+
+static bool Efls_Matches(uintptr_t address, const uint8 *expected, uint32 length)
+{
+    const volatile uint8 *data = (const volatile uint8 *)address;
+    for (uint32 i = 0U; i < length; ++i) {
+        if (data[i] != expected[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool Efls_IsBlank(uintptr_t address, uint32 length)
 {
     const volatile uint8 *data = (const volatile uint8 *)address;
@@ -26,7 +52,9 @@ static bool Efls_IsBlank(uintptr_t address, uint32 length)
 
 Efls_ResultType Efls_DrvRead(uint32 offset, void *destination, uint32 length)
 {
-    if (!Efls_InRange(offset, length) || (length != 0U && destination == NULL)) {
+    if (!Efls_InRange(offset, length) || !Efls_BufferValid(destination, length) ||
+        Efls_Overlaps((uintptr_t)destination, length, (uintptr_t)__FLASH_BEGIN,
+                      (uintptr_t)__efls_start + EFLS_REGION_SIZE)) {
         return EFLS_INVALID_ARGUMENT;
     }
     const uint32 state = Efls_RegEnterCritical();
@@ -59,6 +87,22 @@ Efls_ResultType Efls_DrvBlankCheck(uint32 offset, uint32 length)
     return result;
 }
 
+Efls_ResultType Efls_DrvCompare(uint32 offset, const void *expected, uint32 length)
+{
+    if (!Efls_InRange(offset, length) || !Efls_BufferValid(expected, length)) {
+        return EFLS_INVALID_ARGUMENT;
+    }
+
+    const uint32 state = Efls_RegEnterCritical();
+    Efls_ResultType result = EFLS_BUSY;
+    if (Efls_RegReady()) {
+        result = Efls_Matches((uintptr_t)__efls_start + offset, expected, length)
+                 ? EFLS_OK : EFLS_VERIFY_FAILED;
+    }
+    Efls_RegExitCritical(state);
+    return result;
+}
+
 Efls_ResultType Efls_DrvErase(uint32 offset, uint32 length)
 {
     if (offset != 0U || length != EFLS_SECTOR_SIZE) {
@@ -82,14 +126,12 @@ Efls_ResultType Efls_DrvErase(uint32 offset, uint32 length)
 
 Efls_ResultType Efls_DrvWrite(uint32 offset, const void *source, uint32 length)
 {
-    if (!Efls_InRange(offset, length) || length == 0U || source == NULL ||
+    if (!Efls_InRange(offset, length) || length == 0U || !Efls_BufferValid(source, length) ||
         offset % EFLS_WRITE_SIZE != 0U || length % EFLS_WRITE_SIZE != 0U) {
         return EFLS_INVALID_ARGUMENT;
     }
     const uintptr_t base = (uintptr_t)__efls_start;
-    const uintptr_t srcAddress = (uintptr_t)source;
-    if (srcAddress < base + EFLS_REGION_SIZE &&
-        (srcAddress >= base || base - srcAddress < length)) {
+    if (Efls_Overlaps((uintptr_t)source, length, base, base + EFLS_REGION_SIZE)) {
         return EFLS_INVALID_ARGUMENT;
     }
 
@@ -117,14 +159,8 @@ Efls_ResultType Efls_DrvWrite(uint32 offset, const void *source, uint32 length)
         if (!allOnes) {
             result = Efls_RegProgram(address + i, words, &lastFlags);
         }
-        if (result == EFLS_OK) {
-            const volatile uint8 *written = (const volatile uint8 *)(address + i);
-            for (uint32 j = 0U; j < EFLS_WRITE_SIZE; ++j) {
-                if (written[j] != bytes[i + j]) {
-                    result = EFLS_VERIFY_FAILED;
-                    break;
-                }
-            }
+        if (result == EFLS_OK && !Efls_Matches(address + i, bytes + i, EFLS_WRITE_SIZE)) {
+            result = EFLS_VERIFY_FAILED;
         }
     }
 

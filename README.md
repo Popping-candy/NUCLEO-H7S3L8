@@ -20,6 +20,6 @@ cmake --build --preset Debug
 ```
 
 - [开发笔记与当前进度](docs/README.md) · [600 MHz 实板验证报告](docs/firmware/clock-600mhz-report.md) · [后续模块路线图](docs/firmware/roadmap.md)
-- [工程布局与工具链配置](docs/firmware/project-layout.md)
+- [工程布局与工具链配置](docs/firmware/project-layout.md) · [Efls 实板回归](tests/README.md)
 - [ST-LINK 命令行烧录与调试](docs/toolchain/stlink-gdb-cli.md)
 - [板卡硬件](docs/board/hardware.md) · [寄存器表](docs/reference/registers/README.md) · [ST 原文与中文资料](docs/reference/references.md)

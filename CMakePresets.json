@@ -20,6 +20,13 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release"
             }
+        },
+        {
+            "name": "EflsBoardTest",
+            "inherits": "Release",
+            "cacheVariables": {
+                "EFLS_BOARD_TEST": "ON"
+            }
         }
     ],
     "buildPresets": [
@@ -30,6 +37,10 @@
         {
             "name": "Release",
             "configurePreset": "Release"
+        },
+        {
+            "name": "EflsBoardTest",
+            "configurePreset": "EflsBoardTest"
         }
     ]
 }

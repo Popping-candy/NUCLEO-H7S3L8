@@ -10,6 +10,11 @@ Efls_ResultType Efls_BlankCheck(uint32 offset, uint32 length)
     return Efls_DrvBlankCheck(offset, length);
 }
 
+Efls_ResultType Efls_Compare(uint32 offset, const void *expected, uint32 length)
+{
+    return Efls_DrvCompare(offset, expected, length);
+}
+
 Efls_ResultType Efls_Erase(uint32 offset, uint32 length)
 {
     return Efls_DrvErase(offset, length);

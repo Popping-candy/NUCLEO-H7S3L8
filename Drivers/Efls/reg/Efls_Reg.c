@@ -21,9 +21,10 @@
 #define EFLS_START      (1U << 5U)
 #define EFLS_SSN_SHIFT  6U
 #define EFLS_SSN_MASK   (7U << EFLS_SSN_SHIFT)
-#define EFLS_OTHER_OP   ((1U << 3U) | (1U << 4U) | (1U << 16U) | (1U << 24U))
+#define EFLS_OTHER_OP   ((1U << 3U) | (1U << 4U) | (1U << 16U) | (1U << 17U) | (1U << 24U))
 #define EFLS_OP_MASK    (EFLS_PG | EFLS_SER | EFLS_START | EFLS_SSN_MASK)
 #define EFLS_BUSY_MASK  ((1U << 0U) | (1U << 2U)) /* BUSY 与 QW */
+#define EFLS_AUX_BUSY   ((1U << 3U) | (1U << 6U)) /* CRC_BUSY 与 IS_OPTCHANGE */
 #define EFLS_ERROR_MASK ((1U << 17U) | (1U << 18U) | (1U << 19U) | (1U << 21U))
 #define EFLS_EOP        (1U << 16U)
 #define EFLS_TIMEOUT_SECONDS 3U
@@ -32,11 +33,12 @@ static bool pendingCleanup;
 
 bool Efls_RegReady(void)
 {
-    if ((EFLS_FLASH_SR & EFLS_BUSY_MASK) != 0U) {
+    if ((EFLS_FLASH_SR & (EFLS_BUSY_MASK | EFLS_AUX_BUSY)) != 0U) {
         return false;
     }
     if (pendingCleanup) {
-        /* 上次超时时保持控制位，等硬件空闲后才能清理并重新上锁。 */
+        /* 清理超时后才到达的完成或错误标志，保留调用者已得到的超时快照。 */
+        EFLS_FLASH_ICR = EFLS_FLASH_ISR & (EFLS_EOP | EFLS_ERROR_MASK);
         EFLS_FLASH_CR = (EFLS_FLASH_CR & ~EFLS_OP_MASK) | EFLS_LOCK;
         pendingCleanup = false;
     }
@@ -55,7 +57,7 @@ __attribute__((section(".RamFunc"), noinline))
 static Efls_ResultType Efls_RegRun(uint32 command, uintptr_t address,
                                   const uint16 *words, uint32 *flags)
 {
-    /* 遇到其他擦写模式时拒绝启动，防止继承全 Bank 或 OTP 操作位。 */
+    /* 拒绝已有的擦写或 CRC 模式，避免复用其他操作留下的控制位。 */
     if ((EFLS_FLASH_CR & (EFLS_PG | EFLS_SER | EFLS_START | EFLS_OTHER_OP)) != 0U) {
         return EFLS_BUSY;
     }
@@ -76,7 +78,10 @@ static Efls_ResultType Efls_RegRun(uint32 command, uintptr_t address,
     EFLS_FLASH_ICR = EFLS_EOP | EFLS_ERROR_MASK;
     const uint32 start = DELAY_DWT_CYCCNT;
     EFLS_FLASH_CR = (EFLS_FLASH_CR & ~EFLS_OP_MASK) | command;
-    if (words != NULL) {
+    if (words == NULL) {
+        /* 先选定扇区和擦除模式，再单独触发 START。 */
+        EFLS_FLASH_CR |= EFLS_START;
+    } else {
         /* ST H7RS 的完整 Flash word 使用八次连续半字写。 */
         volatile uint16 *destination = (volatile uint16 *)address;
         for (uint32 i = 0U; i < EFLS_WRITE_SIZE / sizeof(uint16); ++i) {
@@ -102,7 +107,7 @@ static Efls_ResultType Efls_RegRun(uint32 command, uintptr_t address,
 
 Efls_ResultType Efls_RegErase(uint32 sector, uint32 *flags)
 {
-    return Efls_RegRun(EFLS_SER | EFLS_START | (sector << EFLS_SSN_SHIFT), 0U, NULL, flags);
+    return Efls_RegRun(EFLS_SER | (sector << EFLS_SSN_SHIFT), 0U, NULL, flags);
 }
 
 Efls_ResultType Efls_RegProgram(uintptr_t address, const uint16 *words, uint32 *flags)
