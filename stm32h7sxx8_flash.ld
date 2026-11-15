@@ -39,24 +39,24 @@ MEMORY
   SRAMAHB   (rw)  : ORIGIN = 0x30000000,  LENGTH = 0x00008000
   BKPSRAM   (rw)  : ORIGIN = 0x38800000,  LENGTH = 0x00001000
 
-  FLASH     (xrw) : ORIGIN = __FLASH_BEGIN, LENGTH = __FLASH_SIZE
-  EFLS       (r)  : ORIGIN = 0x0800E000,    LENGTH = 8K
+  FLASH     (xrw) : ORIGIN = __IMAGE_ORIGIN, LENGTH = __IMAGE_LENGTH
+  EFLS       (r)  : ORIGIN = __EFLS_ORIGIN, LENGTH = __EFLS_LENGTH
 }
 
 /* Entry Point */
 ENTRY(Reset_Handler)
 
 /* Highest address of the user mode stack */
-_estack = ORIGIN(DTCM) + LENGTH(DTCM); /* end of Ram type memory */
+_estack = __APP_STACK_TOP; /* end of Ram type memory */
 
 _Min_Heap_Size = 0x200; /* required amount of heap */
-_Min_Stack_Size = 0x400; /* required amount of stack */
+_Min_Stack_Size = __APP_STACK_SIZE; /* required amount of stack */
 
-__FLASH_BEGIN  = 0x08000000;
-__FLASH_SIZE   = 56K;
+__FLASH_BEGIN  = __USER_FLASH_BASE;
 __efls_start   = ORIGIN(EFLS);
-ASSERT(ORIGIN(FLASH) + LENGTH(FLASH) == ORIGIN(EFLS), "Application overlaps Efls")
-ASSERT(ORIGIN(EFLS) + LENGTH(EFLS) == 0x08010000, "Invalid Efls partition")
+ASSERT(ORIGIN(FLASH) >= __USER_FLASH_END ||
+       ORIGIN(FLASH) + LENGTH(FLASH) <= ORIGIN(EFLS), "Image overlaps Efls")
+ASSERT(ORIGIN(EFLS) + LENGTH(EFLS) == __USER_FLASH_END, "Invalid Efls partition")
 
 __RAM_BEGIN    = 0x24000000;
 __RAM_SIZE     = 0x71C00;
@@ -220,16 +220,22 @@ SECTIONS
     __NONCACHEABLEBUFFER_END = .;  /* create symbol for start of section */
   } > RAM_NONCACHEABLEBUFFER
 
-  /* User_heap_stack section, used to check that there is enough Ram  type memory left */
-  ._user_heap_stack (NOLOAD) :
+  /* Reserve minimum heap at the bottom of DTCM, and stack at its linked address. */
+  ._user_heap (NOLOAD) :
   {
     . = ALIGN(8);
     PROVIDE ( end = . );
     PROVIDE ( _end = . );
     . = . + _Min_Heap_Size;
-    . = . + _Min_Stack_Size;
     . = ALIGN(8);
   } >DTCM
+
+  ._user_stack (_estack - _Min_Stack_Size) (NOLOAD) :
+  {
+    . = . + _Min_Stack_Size;
+  } >DTCM
+
+  ASSERT(ADDR(._user_heap) + SIZEOF(._user_heap) <= ADDR(._user_stack), "Heap overlaps stack")
 
   /* Remove information from the compiler libraries */
   /DISCARD/ :

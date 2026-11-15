@@ -1,46 +1,79 @@
 {
-    "version": 3,
-    "configurePresets": [
-        {
-            "name": "default",
-            "hidden": true,
-            "generator": "Ninja",
-            "binaryDir": "${sourceDir}/build/${presetName}"
-        },
-        {
-            "name": "Debug",
-            "inherits": "default",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
-            }
-        },
-        {
-            "name": "Release",
-            "inherits": "default",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
-            }
-        },
-        {
-            "name": "EflsBoardTest",
-            "inherits": "Release",
-            "cacheVariables": {
-                "EFLS_BOARD_TEST": "ON"
-            }
-        }
-    ],
-    "buildPresets": [
-        {
-            "name": "Debug",
-            "configurePreset": "Debug"
-        },
-        {
-            "name": "Release",
-            "configurePreset": "Release"
-        },
-        {
-            "name": "EflsBoardTest",
-            "configurePreset": "EflsBoardTest"
-        }
-    ]
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "default",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}"
+    },
+    {
+      "name": "Debug",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "Release",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "FlsBoardTest",
+      "inherits": "Release",
+      "cacheVariables": {
+        "FLS_BOARD_TEST": "ON"
+      }
+    },
+    {
+      "name": "EflsBoardTest",
+      "inherits": "Release",
+      "cacheVariables": {
+        "EFLS_BOARD_TEST": "ON"
+      }
+    },
+    {
+      "cacheVariables": {
+        "FIRMWARE_IMAGE": "Hboot1"
+      },
+      "inherits": "Release",
+      "name": "Hboot1"
+    },
+    {
+      "cacheVariables": {
+        "FIRMWARE_IMAGE": "AppA"
+      },
+      "inherits": "Release",
+      "name": "AppA"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "Debug",
+      "configurePreset": "Debug"
+    },
+    {
+      "name": "Release",
+      "configurePreset": "Release"
+    },
+    {
+      "name": "FlsBoardTest",
+      "configurePreset": "FlsBoardTest"
+    },
+    {
+      "name": "EflsBoardTest",
+      "configurePreset": "EflsBoardTest"
+    },
+    {
+      "name": "Hboot1",
+      "configurePreset": "Hboot1"
+    },
+    {
+      "name": "AppA",
+      "configurePreset": "AppA"
+    }
+  ]
 }

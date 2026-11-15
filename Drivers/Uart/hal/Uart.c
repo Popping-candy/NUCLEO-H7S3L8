@@ -14,3 +14,8 @@ Uart_ResultType Uart_ReadByte(uint8 *data, uint32 timeoutMs)
 {
     return Uart_DrvReadByte(data, timeoutMs);
 }
+
+Uart_ResultType Uart_FlushTx(uint32 timeoutMs)
+{
+    return Uart_DrvFlushTx(timeoutMs);
+}

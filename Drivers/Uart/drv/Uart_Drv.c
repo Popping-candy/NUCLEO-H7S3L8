@@ -71,7 +71,9 @@ Uart_ResultType Uart_DrvInit(uint32 baudRate)
     UART_CR3 = 0U;
     UART_PRESC = presc;
     UART_BRR = (uint32)divider;
-    UART_CR1 = UART_UE | UART_TE | UART_RE;
+    /* 取指较慢时用硬件 FIFO 吸收短突发。ISR 的 bit 5/7 仍表示可读/可写。 */
+    UART_CR1 = UART_FIFOEN;
+    UART_CR1 = UART_FIFOEN | UART_UE | UART_TE | UART_RE;
 
     Uart_ResultType result = Uart_Wait(UART_TEACK, 10U);
     if (result == UART_OK) {
@@ -123,4 +125,9 @@ Uart_ResultType Uart_DrvReadByte(uint8 *data, uint32 timeoutMs)
     }
     *data = (uint8)UART_RDR;
     return UART_OK;
+}
+
+Uart_ResultType Uart_DrvFlushTx(uint32 timeoutMs)
+{
+    return initialized ? Uart_Wait(UART_TC, timeoutMs) : UART_NOT_INITIALIZED;
 }

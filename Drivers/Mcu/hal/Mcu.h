@@ -75,4 +75,8 @@ bool Mcu_EnableUsart3Clock(void);
 /* 返回 USART3 内核时钟的标称频率。门控关闭或来源不受支持时返回 0 Hz。 */
 uint32 Mcu_GetUsart3ClockHz(void);
 
+/* 启动阶段专用。使能 Port 2 电源域并把 XSPI2 内核时钟设置为 HCLK。 */
+bool Mcu_EnableXspi2Clock(void);
+uint32 Mcu_GetXspi2ClockHz(void);
+
 #endif

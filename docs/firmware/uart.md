@@ -18,8 +18,8 @@
 1. [main.c](../../Src/main.c) 选定 MCU 时钟档并调用 `Delay_Init()` 启用 DWT 周期计数器。
 2. [Port](../../Drivers/Port/drv/Port_Drv.c) 先整表校验，再启用 GPIOD 时钟，设置推挽、低速、上拉，写入 `AFRH` 中 PD8 和 PD9 的 AF7，最后将两脚的 `MODER` 设为 `10b`。上拉在 USART 启用前给线路提供空闲高电平。
 3. [Mcu](../../Drivers/Mcu/drv/Mcu_Drv.c) 用 `RCC_CCIPR2.UART234578SEL=0` 选择 PCLK1，并置位 `RCC_APB1ENR1.USART3EN`。该内核时钟选择器由六个实例共用，其他实例启用且来源不同的时候会拒绝切换。
-4. [Uart](../../Drivers/Uart/drv/Uart_Drv.c) 在 `CR1.UE=0` 时设帧格式和分频。优先使用能让 `BRR` 落入 16～65535 的最小 `PRESC` 分频，`BRR=round(PCLK1 / PRESC 分频值 / 波特率)`。使能收发后等待 `TEACK` 和 `REACK`，清理启动阶段的 RX 数据和错误。
-5. 发字节时轮询 `ISR.TXE` 后写 `TDR`。收字节时检查 `ISR.RXNE` 与错误位，正常读取 `RDR`，异常时丢弃错误数据并写 `ICR` 清除相应标志。 [ST CMSIS 器件头文件](https://github.com/STMicroelectronics/cmsis-device-h7rs/blob/main/Include/stm32h7s3xx.h)
+4. [Uart](../../Drivers/Uart/drv/Uart_Drv.c) 在 `CR1.UE=0` 时设置帧格式、分频和 `CR1.FIFOEN`，启用收发 FIFO。优先使用能让 `BRR` 落入 16～65535 的最小 `PRESC` 分频，`BRR=round(PCLK1 / PRESC 分频值 / 波特率)`。使能收发后等待 `TEACK` 和 `REACK`，清理启动阶段的 RX 数据和错误。
+5. 发字节时轮询 `ISR.TXFNF`（发送 FIFO 未满）后写 `TDR`。收字节时检查 `ISR.RXFNE`（接收 FIFO 非空）和错误位，正常读取 `RDR`，异常时丢弃错误数据并写 `ICR` 清除相应标志。 [ST CMSIS 器件头文件](https://github.com/STMicroelectronics/cmsis-device-h7rs/blob/main/Include/stm32h7s3xx.h)
 
 | 时钟档 | PCLK1 标称值 | 115200 对应 BRR |
 | --- | ---: | ---: |
@@ -29,9 +29,9 @@
 
 ## 接口与边界
 
-[Uart.h](../../Drivers/Uart/hal/Uart.h) 提供 `Uart_Init(baudRate)`、`Uart_WriteByte(data, timeoutMs)`、`Uart_ReadByte(&data, timeoutMs)`。超时为 0 时只检查一次。大于 0 时用 DWT 计时，逐次采样并累计经过周期，支持超过一次计数回绕的等待。调用期间保持时钟与 DWT 配置稳定。发送成功表示字节已交给外设，最后一位是否发完可查看 `ISR.TC`。切换系统时钟后，需要在下一次通信前重新初始化串口。
+[Uart.h](../../Drivers/Uart/hal/Uart.h) 提供 `Uart_Init(baudRate)`、`Uart_WriteByte(data, timeoutMs)`、`Uart_ReadByte(&data, timeoutMs)`。超时为 0 时只检查一次。大于 0 时用 DWT 计时，逐次采样并累计经过周期，支持超过一次计数回绕的等待。调用期间保持时钟与 DWT 配置稳定。发送成功表示字节已交给外设，交接前可用 `Uart_FlushTx(timeoutMs)` 等待 `ISR.TC`，确认最后一位发完。切换系统时钟后，需要在下一次通信前重新初始化串口。
 
-本版由主循环独占 USART3，用轮询收发。应用在每段 LED 等待中查询 RX，收到后回显。当前启动日志直接调用 Uart，`printf()` 重定向、软件缓冲区、中断和 DMA 留待需要时加入。持续输入的处理能力取决于主循环多久轮询一次，收得太快时可能出现硬件溢出。
+本版由主循环独占 USART3，用轮询收发。应用在每段 LED 等待中查询 RX，收到后回显。当前启动日志直接调用 Uart，`printf()` 重定向、软件缓冲区、中断和 DMA 留待需要时加入。App A 从 NOR 执行时，实测一次连续发送的 14 字节完整回显。持续输入的处理能力仍取决于主循环轮询频率。 [App A 实测](hboot1-step3.md)
 
 默认 600 MHz 档已验证 115200、1200 波特和 3.6 秒接收超时。 [600 MHz 验证报告](clock-600mhz-report.md)
 

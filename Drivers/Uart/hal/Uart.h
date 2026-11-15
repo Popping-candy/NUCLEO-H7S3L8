@@ -20,4 +20,7 @@ Uart_ResultType Uart_WriteByte(uint8 data, uint32 timeoutMs);
 /* timeoutMs=0 只检查一次。仅 UART_OK 时写入 data，接收错误时丢弃错误数据。 */
 Uart_ResultType Uart_ReadByte(uint8 *data, uint32 timeoutMs);
 
+/* 等待 TDR 和移位寄存器都发送完成，再交给下一启动阶段。 */
+Uart_ResultType Uart_FlushTx(uint32 timeoutMs);
+
 #endif

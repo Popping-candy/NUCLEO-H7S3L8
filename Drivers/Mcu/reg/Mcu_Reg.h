@@ -80,6 +80,14 @@
 #define MCU_FLASH_TIMING_MASK 0x3FU
 #define MCU_FLASH_WRHIGHFREQ_SHIFT 4U
 
+#define MCU_RCC_AHB5RSTR   MCU_REG32(0x5802447CU)
+#define MCU_RCC_AHB5ENR    MCU_REG32(0x58024534U)
+#define MCU_RCC_CCIPR1     MCU_REG32(0x5802444CU)
+#define MCU_XSPI2_GATE    (1U << 12U)
+#define MCU_XSPIM_GATE    (1U << 14U)
+#define MCU_XSPI2SEL_MASK (3U << 6U)
+#define MCU_PWR_XSPIM2    (1U << 15U)
+
 static inline void Mcu_RegUpdate(volatile uint32 *reg, uint32 mask, uint32 value)
 {
     *reg = (*reg & ~mask) | value;

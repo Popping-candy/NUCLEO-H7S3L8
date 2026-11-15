@@ -2,7 +2,7 @@
 
 [返回项目首页](../README.md)
 
-[后续模块路线图](firmware/roadmap.md) · [固件测试](../tests/README.md)
+[Hboot1 与 App 启动方案](firmware/hboot1-app.md) · [实施与阶段报告](firmware/hboot1-implementation.md) · [后续模块路线图](firmware/roadmap.md) · [固件测试](../tests/README.md)
 
 ## 当前进度
 
@@ -13,7 +13,8 @@
 | 调试串口 | USART3 使用 PD8/PD9 AF7 和板载 ST-LINK VCP。PLL1 600 MHz、192 MHz 和 HSI 回退均已验证启动日志与字节回显。 [Uart 实测](firmware/uart.md) |
 | 片内存储 | Efls 数据区在第 7 扇区。临时固件已通过擦除、首尾编程、读回和非法操作拒绝验证。测试后恢复原流水灯及扇区数据。 [Efls 实测](firmware/efls.md) |
 | 烧录与调试 | SWD AP 1 命令行烧录、校验、复位、硬件断点、单步和回读均有实测。 [操作流程](toolchain/stlink-gdb-cli.md) |
-| 计划与待验证 | 外置 NOR 已通过 ST loader 完整读取，项目内的 Fls、XSPI/复用配置与 XIP/LRUN 仍是后续工作。独立断电冷启动与 MCO 实测待记录。 |
+| 外置 NOR | XSPI2 间接访问已上板。JEDEC/SFDP、跨 16 MiB 和容量末端读取、跨页编程及擦除已验证。 [第 2 步报告](firmware/hboot1-step2.md) |
+| App A XIP | Hboot1 已启动外置 App A，实板验证时钟、运行时、流水灯、串口及坏镜像拒绝。真断电与实体 B2 结果见阶段报告。 [第 3 步报告](firmware/hboot1-step3.md) |
 
 第一次接触这个工程时，依次看[工程文件](firmware/project-layout.md)、[板卡供电与引脚](board/hardware.md)和[上板验证顺序](firmware/bringup-debug.md)。
 

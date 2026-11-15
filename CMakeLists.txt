@@ -20,23 +20,43 @@ enable_language(C CXX ASM)
 
 set(PROJECT_NAME NUCLEO-H7S3L8)
 
-# Create an executable object type
+option(EFLS_BOARD_TEST "Build the on-target Efls regression entry point" OFF)
+option(FLS_BOARD_TEST "Build the on-target Fls regression entry point" OFF)
+include(cmake/image.cmake)
 add_executable(${PROJECT_NAME})
+set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "${IMAGE_NAME}")
 
 # Include additional CMake files for flags, components, and files
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/flags.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/components.cmake)
-option(EFLS_BOARD_TEST "Build the on-target Efls regression entry point" OFF)
-if(EFLS_BOARD_TEST)
-  set(APP_MAIN_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/tests/efls/board.c")
+if(EFLS_BOARD_TEST OR FLS_BOARD_TEST OR NOT FIRMWARE_IMAGE STREQUAL "Internal")
   target_compile_options(${PROJECT_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-g3>)
-else()
-  set(APP_MAIN_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/Src/main.c")
 endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/files.cmake)
 
+if(FIRMWARE_IMAGE STREQUAL "Hboot1")
+  target_sources(${PROJECT_NAME} PRIVATE Hboot1/BootImage.c Hboot1/BootMemory.c Hboot1/BootJump.S)
+elseif(FIRMWARE_IMAGE STREQUAL "AppA")
+  find_program(NODE_EXECUTABLE NAMES node nodejs REQUIRED)
+  set(APP_VERSION "1" CACHE STRING "Unsigned 32-bit App image version")
+  set(APP_SLOT_BIN "${CMAKE_CURRENT_BINARY_DIR}/AppA.slot.bin")
+  add_custom_command(OUTPUT "${APP_SLOT_BIN}"
+    COMMAND "${NODE_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack-image.cjs"
+            "$<TARGET_FILE:${PROJECT_NAME}>" "${APP_SLOT_BIN}" "${APP_VERSION}"
+    DEPENDS ${PROJECT_NAME} tools/pack-image.cjs Board/MemoryLayout.json Board/ImageFormat.json
+    VERBATIM)
+  add_custom_target(AppAImage ALL DEPENDS "${APP_SLOT_BIN}")
+endif()
+
 # Add sources to executable/library
 target_sources(${PROJECT_NAME} PRIVATE
+  Board/NucleoConsole.c
+  Board/NucleoDemo.c
+  Board/NucleoXspi.c
+  Drivers/Xspi/hal/Xspi.c
+  Drivers/Xspi/drv/Xspi_Drv.c
+  Drivers/Fls/hal/Fls.c
+  Drivers/Fls/drv/Fls_Drv.c
   Drivers/Efls/hal/Efls.c
   Drivers/Efls/drv/Efls_Drv.c
   Drivers/Efls/reg/Efls_Reg.c
@@ -57,6 +77,14 @@ target_sources(${PROJECT_NAME} PRIVATE
 # Add include directories
 target_include_directories(${PROJECT_NAME} PRIVATE
   Inc
+  Board
+  Drivers/Xspi/hal
+  Drivers/Xspi/drv
+  Drivers/Xspi/reg
+  Drivers/Fls/hal
+  Drivers/Fls/drv
+  Drivers/Fls/reg
+  "${CMAKE_CURRENT_BINARY_DIR}/generated"
   Drivers/Gpio
   Drivers/Efls/hal
   Drivers/Efls/drv

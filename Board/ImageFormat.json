@@ -1,0 +1,19 @@
+{
+  "magic": "0x31414248",
+  "version": 1,
+  "board": "0x7A531008",
+  "bootAbi": 1,
+  "vectorBytes": 688,
+  "fields": {
+    "magic": 0,
+    "formatVersion": 4,
+    "board": 8,
+    "slot": 12,
+    "appVersion": 16,
+    "bootAbi": 20,
+    "payloadLength": 24,
+    "vectorOffset": 28,
+    "payloadCrc": 32,
+    "headerCrc": 36
+  }
+}

@@ -326,3 +326,27 @@ uint32 Mcu_DrvGetUsart3ClockHz(void)
     }
     return Mcu_DrvReadClocks().apb1Hz;
 }
+
+bool Mcu_DrvEnableXspi2Clock(void)
+{
+    MCU_PWR_CSR2 |= MCU_PWR_XSPIM2;
+    MCU_RCC_CCIPR1 &= ~MCU_XSPI2SEL_MASK;
+    const uint32 gates = MCU_XSPI2_GATE | MCU_XSPIM_GATE;
+    MCU_RCC_AHB5ENR |= gates;
+    if ((MCU_RCC_AHB5ENR & gates) != gates) {
+        return false;
+    }
+    MCU_RCC_AHB5RSTR |= gates;
+    (void)MCU_RCC_AHB5RSTR;
+    MCU_RCC_AHB5RSTR &= ~gates;
+    return true;
+}
+
+uint32 Mcu_DrvGetXspi2ClockHz(void)
+{
+    if ((MCU_RCC_AHB5ENR & MCU_XSPI2_GATE) == 0U ||
+        (MCU_RCC_CCIPR1 & MCU_XSPI2SEL_MASK) != 0U) {
+        return 0U;
+    }
+    return Mcu_DrvReadClocks().ahbHz;
+}

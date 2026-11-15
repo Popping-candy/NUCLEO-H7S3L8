@@ -15,4 +15,7 @@ Mcu_ClockResultType Mcu_DrvFallbackResult(void);
 bool Mcu_DrvEnableUsart3Clock(void);
 uint32 Mcu_DrvGetUsart3ClockHz(void);
 
+bool Mcu_DrvEnableXspi2Clock(void);
+uint32 Mcu_DrvGetXspi2ClockHz(void);
+
 #endif

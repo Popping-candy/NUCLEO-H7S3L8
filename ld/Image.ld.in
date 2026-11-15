@@ -1,0 +1,13 @@
+__IMAGE_ORIGIN = @imageOrigin@;
+__IMAGE_LENGTH = @imageLength@;
+__USER_FLASH_BASE = @internalBase@;
+__USER_FLASH_END = @internalEnd@;
+__EFLS_ORIGIN = @hbootEnd@;
+__EFLS_LENGTH = @eflsLength@;
+__APP_STACK_TOP = @appStackTop@;
+__APP_STACK_SIZE = @appStackSize@;
+INCLUDE "@CMAKE_CURRENT_BINARY_DIR@/stm32h7sxx8_flash.ld"
+ASSERT(ADDR(.isr_vector) == __IMAGE_ORIGIN, "Invalid vector address")
+ASSERT((_estack & 7) == 0, "Invalid stack alignment")
+ASSERT((ADDR(.isr_vector) & 0x3FF) == 0, "Vector table requires 1 KiB alignment")
+ASSERT(SIZEOF(.isr_vector) == @imageVectorBytes@, "Unexpected STM32H7S3 vector table size")

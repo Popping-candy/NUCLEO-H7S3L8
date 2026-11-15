@@ -1,0 +1,13 @@
+{
+  "internalBase": "0x08000000",
+  "internalSize": "0x00010000",
+  "hbootSize": "0x0000E000",
+  "norBase": "0x70000000",
+  "norSize": "0x02000000",
+  "slotSize": "0x00800000",
+  "slotAOffset": "0x00000000",
+  "slotBOffset": "0x00800000",
+  "imageHeaderSize": "0x00001000",
+  "appStackStart": "0x2000FC00",
+  "appStackTop": "0x20010000"
+}

@@ -8,7 +8,8 @@
 
 | 位置 | 用途 |
 | --- | --- |
-| [Src/main.c](../../Src/main.c) | 初始化 MCU 时钟、Port、Delay 和 Uart。三灯步进期间轮询 VCP 回显 |
+| [Src/main.c](../../Src/main.c) | Debug / Release 的片内演示入口，初始化时钟后运行板级流水灯和回显 |
+| [Hboot1](../../Hboot1) · [App](../../App) · [Board](../../Board) | 片内启动器、外置 NOR 应用和共享板级配置。App 沿用 Hboot1 留下的时钟及 XSPI2 读映射 |
 | [Drivers](../../Drivers) | 各模块按 HAL 对外接口、DRV 逻辑与 REG 寄存器访问组织。Port 和 Dio 共用 GPIO 寄存器层和封装表 |
 | [Src/startup_stm32h7sxx.S](../../Src/startup_stm32h7sxx.S) | 定义向量表、`Reset_Handler` 和缺省中断处理，初始化 C 运行时并进入 `main()` |
 | [Src/syscall.c](../../Src/syscall.c) · [Src/sysmem.c](../../Src/sysmem.c) | 标准库底层接口与堆。要从 VCP 看 `printf()`，需要接上标准库输出钩子 |
@@ -29,6 +30,10 @@ cmake --build --preset Debug
 ```
 
 VS Code 中可以选择同名 Debug 预设构建。若终端缺少工具，可先通过 STM32 扩展配置 Bundle，再按[工具链指南](../toolchain/stm32cubeide-vscode-zh.md#3-构建与定位产物)核对环境和输出目录。
+
+Hboot1 和 AppA 分别使用同名的构建预设。AppA 还需要 Node.js，用于生成烧录到 NOR 槽起点的打包文件。镜像和分区参数由 Board 下的两个 JSON 文件维护，CMake 据此生成链接脚本和头文件。 [构建、打包与烧录](hboot1-step3.md)
+
+访问外置 NOR 时先初始化 MCU 时钟与 DWT，再调用 Fls_Init。Fls_ReadId 读取 JEDEC ID，Fls_ReadSfdp 使用 SFDP 表内偏移，Fls_Read、Fls_Write 和 Fls_Erase 使用 NOR 器件内偏移。Fls_Write 自动分页，调用方负责擦除及写后读回，Fls_Erase 要求偏移和长度按 4 KiB 对齐。Fls_EnableMappedRead 成功后，CPU 通过映射窗口读取，间接接口暂停至 MCU 复位。 [Fls 接口](../../Drivers/Fls/hal/Fls.h) · [间接访问实测](hboot1-step2.md)
 
 ## 裸机与驱动
 

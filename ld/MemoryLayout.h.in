@@ -1,0 +1,13 @@
+#ifndef MEMORY_LAYOUT_H
+#define MEMORY_LAYOUT_H
+
+#define BOARD_NOR_BASE @norBase@U
+#define BOARD_NOR_SIZE @norSize@U
+#define BOARD_APP_SLOT_SIZE @slotSize@U
+#define BOARD_APP_A_OFFSET @slotAOffset@U
+#define BOARD_APP_B_OFFSET @slotBOffset@U
+#define BOARD_IMAGE_HEADER_SIZE @imageHeaderSize@U
+#define BOARD_APP_STACK_START @appStackStart@U
+#define BOARD_APP_STACK_TOP @appStackTop@U
+
+#endif

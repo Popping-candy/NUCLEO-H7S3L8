@@ -1,0 +1,23 @@
+#ifndef IMAGE_FORMAT_H
+#define IMAGE_FORMAT_H
+
+/* 来自 Board/ImageFormat.json。每个字段是 4 字节小端整数。 */
+#define IMAGE_MAGIC @imageMagic@U
+#define IMAGE_FORMAT_VERSION @imageVersion@U
+#define IMAGE_BOARD @imageBoard@U
+#define IMAGE_BOOT_ABI @imageBootAbi@U
+#define IMAGE_SLOT_A 0U
+#define IMAGE_VECTOR_BYTES @imageVectorBytes@U
+#define IMAGE_MAGIC_OFFSET @magicField@U
+#define IMAGE_FORMAT_VERSION_OFFSET @formatVersionField@U
+#define IMAGE_BOARD_OFFSET @boardField@U
+#define IMAGE_SLOT_OFFSET @slotField@U
+#define IMAGE_APP_VERSION_OFFSET @appVersionField@U
+#define IMAGE_BOOT_ABI_OFFSET @bootAbiField@U
+#define IMAGE_LENGTH_OFFSET @payloadLengthField@U
+#define IMAGE_VECTOR_OFFSET @vectorOffsetField@U
+#define IMAGE_PAYLOAD_CRC_OFFSET @payloadCrcField@U
+#define IMAGE_HEADER_CRC_OFFSET @headerCrcField@U
+#define IMAGE_HEADER_BYTES (IMAGE_HEADER_CRC_OFFSET + 4U)
+
+#endif

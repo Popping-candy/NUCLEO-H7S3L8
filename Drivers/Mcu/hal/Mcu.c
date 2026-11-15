@@ -49,3 +49,13 @@ uint32 Mcu_GetUsart3ClockHz(void)
 {
     return Mcu_DrvGetUsart3ClockHz();
 }
+
+bool Mcu_EnableXspi2Clock(void)
+{
+    return Mcu_DrvEnableXspi2Clock();
+}
+
+uint32 Mcu_GetXspi2ClockHz(void)
+{
+    return Mcu_DrvGetXspi2ClockHz();
+}
