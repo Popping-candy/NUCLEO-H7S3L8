@@ -8,7 +8,7 @@
 
 ## 交付状态
 
-2026-12-27 完成 7 项实板回归，包括 MCAL、片内 Flash、看门狗、严格 Det、异常记录、双路径回显和 XIP 保护。CAN、以太网为内部回环。下一阶段优先开发 MemAcc，验收条件见[路线图](docs/ROADMAP.md)。
+2026-12-27 完成 7 项实板回归，包括 MCAL、片内 Flash、看门狗、严格 Det、异常记录、双路径回显和 XIP 保护。CAN、以太网为内部回环。下一阶段优先验证[启动恢复和外置 NOR 标准驱动方案](docs/firmware/hboot1-app.md)，验收条件见[路线图](docs/ROADMAP.md)。
 
 日常上板保留新镜像。仅恢复验收显式使用 `-RestoreFlash`。执行前查看[上板说明](docs/drivers/manual.md#上板和恢复)。
 

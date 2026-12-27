@@ -2,6 +2,8 @@
 
 [配置与回调约束](integration.md) · [操作手册](manual.md) · [测试证据](validation.md) · [需求与检查](trace.md) · [项目首页](../../README.md)
 
+本文描述当前代码。APP 使用外置 NOR 作为标准存储驱动主设备的[目标架构](../firmware/hboot1-app.md#标准存储接口与迁移)仍待实现，现有片内接口地址保持不变。
+
 ## 适用范围
 
 目标为 NUCLEO-H7S3L8，STM32H7S3L8H6，Cortex-M7 单核特权态，GCC C11。板级配置按 MB1737-H7S3L8-B02，硅片实测 Rev B。选取 AUTOSAR Classic R24-11 的接口和行为作为设计基线。仅覆盖下表中的能力。配置结构、回调绑定和工程集成由本项目定义。交付定位为板级开发与集成验证，不能据此声明 AUTOSAR 一致性、车规器件资格、ASIL 等级或量产放行。

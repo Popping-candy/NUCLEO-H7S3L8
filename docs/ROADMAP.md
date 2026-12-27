@@ -2,6 +2,8 @@
 
 [项目首页](../README.md) · [代码导航](firmware/project-layout.md) · [实板记录](drivers/validation.md) · [模块边界](drivers/design.md) · [需求追踪](drivers/trace.md)
 
+[启动与存储正式设计](firmware/hboot1-app.md)将外置 NOR 作为 APP 主存储。下文 Mem 为 Memory Drivers（ID 91），MemAcc 为 ECU Abstraction / Memory Hardware Abstraction（ID 41），Fls 为传统片内 MCAL Flash Driver（ID 92）。Efls 是项目内部实现，无标准 ID。
+
 ## 已交付与验证边界
 
 基线为 NUCLEO-H7S3L8（MB1737），STM32H7S3L8H6 Rev B。2026-12-27 的七项板测使用 9 个固件载荷，记录见[实测摘要](drivers/baseline.json)。断言含循环内比较，不能据此计算 AUTOSAR 覆盖率。
@@ -18,10 +20,12 @@
 
 | 顺序 | 工作 | 完成条件 |
 | --- | --- | --- |
-| 1 | 在单实例 Mem 上实现单地址区 MemAcc | 对照 R24-11 评审地址转换、请求拆分、进度、取消及结果语义。用例覆盖跨页、越界、写入前检查、并发拒绝、错误回传及释放。不得扩大第 7 扇区写入范围 |
+| 1a | 验证 BOOT 恢复入口和外存共享总线 | 核对原生 USART3 入口、启动条件和故障恢复边界。复核 XSPI 勘误，验证 BOOT 配置、APP 接管与不破坏当前映射的只读路径 |
+| 1b | 为外置 NOR 实现标准 Mem 接口 | 片内保留回归。先从片内执行验证外存作业，在专用测试区验证分页、擦除、互斥和超时。跨 Bank 读写通过后再允许后台升级 |
+| 1c | 接入 MemAcc 和 APP 升级 | 验证逻辑分区、跨页拆分、取消和错误释放，拒绝写活动槽。双向升级、断电、试启动确认、失败回退均需独立证据 |
 | 2 | 扩展定时器、ADC、CAN 配置与状态机 | 配置导入导出往返一致，非法组合被拒绝，忙态、超时和恢复路径可重复验证。接入前核对 CanIf、EthIf 回调差异 |
 | 3 | 外部总线与板级联调 | 具备 CAN 收发器与第二节点、以太网对端及传感器后，验证端到端载荷、断链和重连。RTC 需有明确的备份域配置，不复位现有备份域 |
-| 4 | 评估维护升级与扩展接口 | 按目标 ECU 需求选择 USB、SDMMC 或 [A/B 升级](firmware/hboot1-app.md)。先明确器件限制与失效策略，再验证试启动、确认、回退和断电恢复 |
+| 4 | 评估扩展接口 | 按目标 ECU 需求评估 USB 或 SDMMC，启动与升级按前述专项验收 |
 
 ## 待讲解专题
 
