@@ -33,9 +33,9 @@
 
 [Uart.h](../../Drivers/Uart/hal/Uart.h) 提供 `Uart_Init(baudRate)`、`Uart_WriteByte(data, timeoutMs)`、`Uart_ReadByte(&data, timeoutMs)`。超时为 0 时只检查一次。大于 0 时用 DWT 计时，逐次采样并累计经过周期，支持超过一次计数回绕的等待。调用期间保持时钟与 DWT 配置稳定。发送成功表示字节已交给外设，交接前可用 `Uart_FlushTx(timeoutMs)` 等待 `ISR.TC`，确认最后一位发完。切换系统时钟后，需要在下一次通信前重新初始化串口。
 
-本版由主循环独占 USART3，用轮询收发。应用在每段 LED 等待中查询 RX，收到后回显。当前启动日志直接调用 Uart，`printf()` 重定向、软件缓冲区、中断和 DMA 留待需要时加入。App A 从 NOR 执行时，实测一次连续发送的 14 字节完整回显。持续输入的处理能力仍取决于主循环轮询频率。 [App A 实测](hboot1-step3.md)
+本版由主循环独占 USART3，用轮询收发。应用在每段 LED 等待中查询 RX，收到后回显。当前启动日志直接调用 Uart，`printf()` 重定向、软件缓冲区、中断和 DMA 留待需要时加入。App A 从 NOR 执行时，实测一次连续发送的 14 字节完整回显。持续输入的处理能力仍取决于主循环轮询频率。 [App A 实测](../history/hboot1-step3.md)
 
-默认 600 MHz 档已验证 115200、1200 波特和 3.6 秒接收超时。 [600 MHz 验证报告](clock-600mhz-report.md)
+默认 600 MHz 档已验证 115200、1200 波特和 3.6 秒接收超时。 [600 MHz 验证报告](../history/clock-600mhz-report.md)
 
 ## 2026-11-09 原 192 MHz 与 HSI 实板验证
 

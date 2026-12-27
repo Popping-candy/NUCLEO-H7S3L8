@@ -1,10 +1,12 @@
 # Hboot1 与 App 实施计划
 
-[启动架构与分区](hboot1-app.md) · [外设路线图](roadmap.md) · [现有测试](../../tests/README.md)
+[启动架构与分区](../firmware/hboot1-app.md) · [外设路线图](../ROADMAP.md) · [现有测试](../../tests/README.md)
+
+本文保留初版设计。外存 Fls 现称 Cdd_Nor，阶段 4、5 尚未交付。当前接口、分区与烧录步骤见[驱动手册](../drivers/manual.md)。
 
 ## 目标与首版范围
 
-第一版交付片内 Hboot1 和外置 App A。Hboot1 从片内 `0x08000000` 启动，配置 XSPI2，检查镜像后跳到 `0x70001000` 的 App 向量表。App 迁移现有流水灯和 USART3 回显。首次分开烧录使用 SWD 和 ST 板级外部 loader。单槽冷启动通过后，再实现 Hboot1 维护升级和 A/B 回滚。跨 Bank 后台升级安排在 A/B 验收之后。 [架构与地址表](hboot1-app.md) · [ST 板级 XIP 模板](https://github.com/STMicroelectronics/STM32CubeH7RS/tree/main/Projects/NUCLEO-H7S3L8/Templates/Template_XIP)
+第一版交付片内 Hboot1 和外置 App A。Hboot1 从片内 `0x08000000` 启动，配置 XSPI2，检查镜像后跳到 `0x70001000` 的 App 向量表。App 迁移现有流水灯和 USART3 回显。首次分开烧录使用 SWD 和 ST 板级外部 loader。单槽冷启动通过后，再实现 Hboot1 维护升级和 A/B 回滚。跨 Bank 后台升级安排在 A/B 验收之后。 [架构与地址表](../firmware/hboot1-app.md) · [ST 板级 XIP 模板](https://github.com/STMicroelectronics/STM32CubeH7RS/tree/main/Projects/NUCLEO-H7S3L8/Templates/Template_XIP)
 
 ## 代码结构
 

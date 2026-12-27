@@ -12,7 +12,7 @@
 
 ## 烧录、校验与复位
 
-先核对目标板及 ELF 的装载范围。对每个带数据的 `LOAD` 段，用 `PhysAddr` 和 `FileSiz` 确认实际占用的扇区。当前链接脚本的固件区是 `0x08000000–0x0800DFFF`，第 7 扇区留给 Efls。2026-12-27 复测的 Release 载荷为 10,296 B，覆盖第 0、1 扇区。日常直接下载、校验后复位，保留新镜像。仅恢复专项使用 [手册](../drivers/manual.md#上板和恢复) 中的 `-RestoreFlash`。 [600 MHz 实板记录](../firmware/clock-600mhz-report.md)
+先核对目标板及 ELF 的装载范围。对每个带数据的 `LOAD` 段，用 `PhysAddr` 和 `FileSiz` 确认实际占用的扇区。当前链接脚本的固件区是 `0x08000000–0x0800DFFF`，第 7 扇区留给 Efls。2026-12-27 复测的 Release 载荷为 10,296 B，覆盖第 0、1 扇区。日常直接下载、校验后复位，保留新镜像。仅恢复专项使用 [手册](../drivers/manual.md#上板和恢复) 中的 `-RestoreFlash`。 [600 MHz 实板记录](../history/clock-600mhz-report.md)
 
 用探针列表确认板名，多个探针时在连接参数加 `sn=` 对应序列号。
 
@@ -89,7 +89,7 @@ NUCLEO-H7S3L8，STM32H7S3L8 Rev B（设备 ID `0x485`），ST-LINK V3J17M10。CO
 
 ### 双镜像调试结果
 
-使用提交 `ba3f954` 的 [Hboot1 和 App A](../firmware/hboot1-step3.md)，CubeProgrammer 2.24.0、ST-LINK GDB Server 7.14.0、GNU GDB 工具包 14.3.1+st.2，SWD AP 1、1 MHz。预期 Hboot1 校验成功后跳至外置 App A，断点可命中，退出调试后应用继续运行。
+使用提交 `ba3f954` 的 [Hboot1 和 App A](../history/hboot1-step3.md)，CubeProgrammer 2.24.0、ST-LINK GDB Server 7.14.0、GNU GDB 工具包 14.3.1+st.2，SWD AP 1、1 MHz。预期 Hboot1 校验成功后跳至外置 App A，断点可命中，退出调试后应用继续运行。
 
 - 热附加读到 3.27 V、VTOR `0x70001000`。GDB 由 `0x08000000` 回读 8,440 B，由 `0x70000000` 回读 9,456 B，分别与 Hboot1 ELF 提取的装载字节和 `AppA.slot.bin` 逐字节一致。
 - 以 `build/Hboot1/Hboot1.elf` 启动 GDB，附加后执行 `add-symbol-file build/AppA/AppA.elf`。用 `monitor reset` 复位，硬件断点命中 `BootJump_Enter`，R0/R1/R2 分别为 `0x70001000`、`0x20010000`、`0x700018A9`。

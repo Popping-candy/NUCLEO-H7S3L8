@@ -1,6 +1,6 @@
 # 600 MHz 时钟升级与实板验证报告
 
-[开发笔记](../README.md) · [MCU 时钟](mcu-clock.md) · [USART3](uart.md) · [Efls](efls.md)
+[开发笔记](../README.md) · [MCU 时钟](../firmware/mcu-clock.md) · [USART3](../firmware/uart.md) · [Efls](../firmware/efls.md)
 
 2026-11-10 在 NUCLEO-H7S3L8（MB1737、STM32H7S3L8H6 Rev B、器件 ID `0x485`）验证。最终板上运行默认 600 MHz Release 固件，串口仍使用 CN5 的 COM7、115200、8N1、无流控。
 

@@ -37,7 +37,7 @@ cmake --build build/analysis
 | McalBoardTest | 集成回归 | 仅片内测试镜像。读 NOR 标识，使用扩展口信号 |
 | EflsBoardTest | 片内同步和异步存储测试 | **会擦写第 7 扇区**，测试前备份，正常结束后恢复 |
 | WdgBoardTest | 看门狗 | 片内测试，收到触发字节后主动超时复位 |
-| FlsBoardTest | 保留旧预设名，测试 Cdd_Nor | [专门的外存测试](../firmware/hboot1-step2.md)，勿任意放行写入 |
+| FlsBoardTest | 保留旧预设名，测试 Cdd_Nor | [专门的外存测试](../history/hboot1-step2.md)，勿任意放行写入 |
 
 [定时器通道、CAN FD、回调所有权和 ECUC 导入导出](integration.md) 包含本轮新增服务和限制。
 
@@ -262,7 +262,7 @@ cmake --build build/XipGuard
 .\tests\boot\run-vcp.ps1 -ProbeSerial $sn -Port $port -GuardTest
 ```
 
-永久部署时按 [ST-LINK 操作](../toolchain/stlink-gdb-cli.md) 核对当前 ELF 范围。片内演示只刷 Release。双镜像先按[槽 A 流程](../firmware/hboot1-step3.md) 合并保留首块尾部、写入并验证 App A，再刷 Hboot1。不要把 VCP 验收脚本作为永久安装程序。
+永久部署时按 [ST-LINK 操作](../toolchain/stlink-gdb-cli.md) 核对当前 ELF 范围。片内演示只刷 Release。双镜像先按[槽 A 流程](../history/hboot1-step3.md) 合并保留首块尾部、写入并验证 App A，再刷 Hboot1。不要把 VCP 验收脚本作为永久安装程序。
 
 ### 从实测生成候选基线
 

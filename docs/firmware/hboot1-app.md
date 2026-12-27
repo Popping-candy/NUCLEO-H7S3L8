@@ -1,6 +1,8 @@
 # Hboot1 与 App 启动架构
 
-[开发笔记](../README.md) · [内存与存储](memory-storage.md) · [外设路线图](roadmap.md) · [实施步骤与代码结构](hboot1-implementation.md)
+[开发笔记](../README.md) · [内存与存储](memory-storage.md) · [外设路线图](../ROADMAP.md) · [实施步骤与代码结构](../history/hboot1-implementation.md)
+
+当前实现为 Hboot1 和 App A 单槽启动。下文的维护协议、App B、回滚和后台升级属于设计规划，进度见[路线图](../ROADMAP.md)。
 
 ## 方案选择
 
@@ -19,7 +21,7 @@ flowchart LR
     A --> M[初始化 C 运行时及应用模块]
 ```
 
-本文定义架构和验收边界。片内演示保留在 Debug / Release，Hboot1 和 AppA 各自独立构建。NOR 间接读写已由项目驱动实测。 [外存实测](hboot1-step2.md) · [单槽 XIP 验收](hboot1-step3.md)
+本文定义架构和验收边界。片内演示保留在 Debug / Release，Hboot1 和 AppA 各自独立构建。NOR 间接读写已由项目驱动实测。 [外存实测](../history/hboot1-step2.md) · [单槽 XIP 验收](../history/hboot1-step3.md)
 
 ## 存储分区提案
 
@@ -28,7 +30,7 @@ flowchart LR
 | 第 0～6 扇区 | `0x08000000–0x0800DFFF`，56 KiB | Hboot1 向量表、代码和只读内容。链接器和打包检查同时限制镜像范围 |
 | 第 7 扇区 | `0x0800E000–0x0800FFFF`，8 KiB | 继续保留 Efls 数据区与现有内容。应用启动和选择恢复路径均可独立于此区 |
 
-前期目标是在 32 KiB 内完成 Hboot1 的读取、校验和跳转，给后续恢复协议留空间。56 KiB 是链接硬边界。栈、静态 RAM 使用以及烧录 ELF 覆盖的实际扇区需单独检查。第一次替换片内固件和外存旧镜像前，分别完整备份并比对现有转储。
+前期目标是在 32 KiB 内完成 Hboot1 的读取、校验和跳转，给后续恢复协议留空间。56 KiB 是链接硬边界。栈、静态 RAM 使用以及烧录 ELF 覆盖的实际扇区需单独检查。日常仅写镜像涉及的扇区，烧录策略见[手册](../drivers/manual.md#上板和恢复)。
 
 外存地址由 XSPI2 窗口基址 `0x70000000` 加下表偏移得到。板载 NOR 实际容量为 32 MiB，窗口内超出容量的地址一律拒绝。下表各分区使用左闭右开的区间，按擦除边界对齐。首版只使用 App A，其余从一开始保留。板载 MX25UW25645G 的页编程为 256 B，擦除支持 4 KiB 与 64 KiB，首版使用 4 字节地址命令，尤其要测过 16 MiB 边界。 [板卡硬件](../board/hardware.md) · [ST MX25UW25645G 器件定义](https://github.com/STMicroelectronics/stm32-mx25uw25645g/blob/main/mx25uw25645g.h)
 
@@ -47,7 +49,7 @@ flowchart LR
 ## 启动与交接约定
 
 1. **Hboot1 启动。** 通过自己的 `Reset_Handler` 初始化片内向量、栈和 C 运行时。保存复位原因，配置 LED/B2、DWT、USART3。建立已验证的 MCU 时钟档，保留 HSI 下的诊断能力。B2 在启动时稳定按下可进入维护模式，错误原因通过 LED 和串口输出。
-2. **建立外存读路径。** Mcu 负责时钟门控和内核时钟，Port 负责 AF 与电气属性，Xspi 负责 XSPI2/XSPIM 传输，Fls 负责 NOR 指令与容量。同时考虑 NOR 冷上电和 MCU 单独复位。先按器件支持的方式识别或恢复可通信的协议，等待仍在运行的擦写在规定时间内结束，再建立读路径。验证冷启动、映射运行后复位以及擦写期间复位后的行为。首版选择实测稳定的保守速率，固定 XSPI 时钟来源和分频。Octal DTR、DQS 和 I/O 补偿在基础读路径稳定后单独验证。 [ST 芯片勘误 ES0596](https://www.st.com/resource/en/errata_sheet/es0596-stm32h7rxx7sxx-device-errata-stmicroelectronics.pdf)
+2. **建立外存读路径。** Mcu 负责时钟门控和内核时钟，Port 负责 AF 与电气属性，Xspi 负责 XSPI2/XSPIM 传输，Cdd_Nor 负责 NOR 指令与容量。同时考虑 NOR 冷上电和 MCU 单独复位。先按器件支持的方式识别或恢复可通信的协议，等待仍在运行的擦写在规定时间内结束，再建立读路径。验证冷启动、映射运行后复位以及擦写期间复位后的行为。首版选择实测稳定的保守速率，固定 XSPI 时钟来源和分频。Octal DTR、DQS 和 I/O 补偿在基础读路径稳定后单独验证。 [ST 芯片勘误 ES0596](https://www.st.com/resource/en/errata_sheet/es0596-stm32h7rxx7sxx-device-errata-stmicroelectronics.pdf)
 3. **校验并启用执行。** 通过间接读验证镜像头、边界及载荷 CRC。进入只读映射后，对比映射读与间接读。检查初始 MSP 指向 App 链接布局允许的栈区，且满足 8 字节对齐。检查复位向量的 Thumb 位为 1，掩去该位后的地址必须落在本槽允许执行的载荷内。任何一项失败均保留在 Hboot1，报告具体错误。
 4. **交接核心状态。** Hboot1 停止自身使用的 SysTick、定时器和 DMA，禁用并清理相关 NVIC 使能与挂起状态，清除外设中断源，完成串口发送。双方约定初始 Cache/MPU 状态，保证 App 取指以及调试读数一致。外存映射建立前，MPU 阻止该窗口被提前访问。映射有效后，按 MPU 区域粒度给当前 App 槽开放执行权限，用高优先级区域将镜像头标为不可执行。其他槽和外存数据区保持不可执行。配置 VTOR、使用屏障，并由无栈尾部的汇编交接设置 MSP、进入 App 的 `Reset_Handler`。App 接管后在自己的中断初始化完成时解除全局屏蔽。
 5. **App 启动。** App 建立自己的向量表和 C 运行时。从 NOR 复制自己的 `.data`，清零 `.bss`，然后进入 App 的 `main()`。新增初始化路径从实时 RCC 读回刷新 `SystemCoreClock`，随后初始化 Delay 和外设。禁止直接复用当前 `main()` 里的 `Mcu_ApplyClock()` 提频流程，否则会经过 HSI、停止 PLL，可能改变 XIP 取指所依赖的时钟。外存运行期间，保持 XSPI 的时钟、引脚、协议和映射。 [ST UM3294 §6.30](https://www.st.com/resource/en/user_manual/um3294-getting-started-with-stm32cubeh7rs-for-stm32h7sx7rx-mcus-stmicroelectronics.pdf)
@@ -60,7 +62,7 @@ flowchart LR
 | --- | --- | --- |
 | Mcu、Port | 建立系统及 XSPI 时钟、配置 NOR 引脚和 B2/LED/VCP 复用 | 接管已有时钟，初始化其他引脚。为 XIP 保留既有 XSPI 时钟和复用 |
 | Delay、Dio、Uart | 启动超时、读取 B2、LED 错误状态、轮询串口诊断，后续支持串口恢复 | 应用时基、GPIO 与日志。业务需要时再加入 UART 中断、DMA 或缓冲 |
-| Xspi、Fls | Xspi 管控制器与读映射，Fls 管器件初始化、间接读、页编程和扇区擦除。恢复维护阶段独占外存 | 通过只读映射访问代码和资源。写操作提交给独立维护流程 |
+| Xspi、Cdd_Nor | Xspi 管控制器与读映射，Cdd_Nor 管器件初始化、间接读、页编程和扇区擦除。恢复维护阶段独占外存 | 通过只读映射访问代码和资源。写操作提交给独立维护流程 |
 | Efls | 可选读取独立的板级配置。首版启动不依赖第 7 扇区 | 可选保存低频小数据。当前擦写实现要求 D-Cache 关闭，正式开启缓存后再独立设计和验证 |
 | 镜像校验、启动选择 | 首版软件 CRC 和向量检查，后续管理试启动、回滚和恢复 | 完成应用自检后报告确认结果 |
 | Wdg、Rtc、Gpt、Icu、Pwm、Adc | 首版用 DWT 和 B2 轮询。引入回滚时加入看门狗 | App 管定时、捕获、PWM、采样及 RTC，按启动约定接续看门狗 |
@@ -96,7 +98,7 @@ Bank 边界由 NOR 器件确定。STM32 固定的映射窗口基址分别为 XSP
 
 | 阶段 | 交付 | 验收 |
 | --- | --- | --- |
-| 1. 外存读通 | `Xspi`、`Fls`、时钟与复用配置 | JEDEC ID/SFDP、间接读，与现有备份对比。验证 16 MiB 边界及容量末端。只在备份后选定的实验区验证擦写、跨页编程和超时 |
+| 1. 外存读通 | `Xspi`、`Cdd_Nor`、时钟与复用配置 | JEDEC ID/SFDP、间接读，与现有备份对比。验证 16 MiB 边界及容量末端。只在备份后选定的实验区验证擦写、跨页编程和超时 |
 | 2. 单槽 XIP | 独立的 Hboot1 与 App A 构建、链接脚本及镜像打包工具 | 检查 ELF/MAP 装载段、入口和镜像上限。真断电冷启动后看到 Hboot1、App 两段串口日志，能在两套 ELF 中对应断点。覆盖无镜像、CRC 错、非法向量、B2 维护和 MCU 复位 |
 | 3. 可恢复升级 | App B、镜像选择、双扇区状态、看门狗、串口恢复 | 在擦除、编程、验证和提交记录各阶段注入断电。测试候选成功确认、启动失败回滚、邮箱丢失及双槽无效 |
 | 4. 应用扩展 | I2c、Spi、Gpt/Adc/Pwm，再扩展 CAN、USB、以太网与 DMA | 从外存运行时检查时钟、GPIO、串口、DMA 缓冲一致性、响应时延及冷启动回归 |
