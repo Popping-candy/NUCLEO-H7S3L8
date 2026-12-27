@@ -1,5 +1,6 @@
 # Add sources to executable/library
 target_sources(${PROJECT_NAME} PRIVATE
+    "Src/FaultEntry.S"
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/syscall.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Src/sysmem.c"
     "${APP_MAIN_SOURCE}"

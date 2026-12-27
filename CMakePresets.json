@@ -48,6 +48,20 @@
       },
       "inherits": "Release",
       "name": "AppA"
+    },
+    {
+      "name": "McalBoardTest",
+      "inherits": "Release",
+      "cacheVariables": {
+        "MCAL_BOARD_TEST": "ON"
+      }
+    },
+    {
+      "name": "WdgBoardTest",
+      "inherits": "Release",
+      "cacheVariables": {
+        "WDG_BOARD_TEST": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -74,6 +88,14 @@
     {
       "name": "AppA",
       "configurePreset": "AppA"
+    },
+    {
+      "name": "McalBoardTest",
+      "configurePreset": "McalBoardTest"
+    },
+    {
+      "name": "WdgBoardTest",
+      "configurePreset": "WdgBoardTest"
     }
   ]
 }

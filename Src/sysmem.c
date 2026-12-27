@@ -66,15 +66,18 @@ void *_sbrk(ptrdiff_t incr)
     __sbrk_heap_end = &_end;
   }
 
-  /* Protect heap from growing into the reserved MSP stack */
-  if (__sbrk_heap_end + incr > max_heap)
+  /* Check integer bounds before forming a pointer. Protect both reserved areas,
+   * including shrink requests with the most negative ptrdiff_t value. */
+  const uintptr_t current = (uintptr_t)__sbrk_heap_end;
+  if ((incr >= 0 && (uintptr_t)incr > (uintptr_t)max_heap - current) ||
+      (incr < 0 && (uintptr_t)(-(incr + 1)) + 1U > current - (uintptr_t)&_end))
   {
     errno = ENOMEM;
     return (void *)-1;
   }
 
   prev_heap_end = __sbrk_heap_end;
-  __sbrk_heap_end += incr;
+  __sbrk_heap_end = (uint8_t *)(current + (uintptr_t)incr);
 
   return (void *)prev_heap_end;
 }

@@ -118,7 +118,12 @@ if (require.main === module) {
     try {
         const [input, output, version] = process.argv.slice(2);
         if (!input || !output) throw new Error('Usage: node tools/pack-image.cjs AppA.elf AppA.slot.bin [version]');
-        const image = pack(elfPayload(fs.readFileSync(input)), version === undefined ? 1 : Number(version));
+        const payload = elfPayload(fs.readFileSync(input));
+        if (version === '--payload-only') {
+            fs.writeFileSync(output,payload);
+            process.exit(0);
+        }
+        const image = pack(payload, version === undefined ? 1 : Number(version));
         validate(image);
         fs.writeFileSync(output, image);
         console.log(`App A: ${image.length} bytes at 0x${Number(layout.norBase).toString(16)}`);

@@ -144,7 +144,7 @@ target_link_options(${PROJECT_NAME} PUBLIC
         -lstdc++
         -lsupc++
         -Wl,--end-group
-        -Wl,-z,max-page-size=8
+        -Wl,-z,max-page-size=8,-z,separate-code
         -Wl,--print-memory-usage
     >
 
@@ -161,7 +161,7 @@ target_link_options(${PROJECT_NAME} PUBLIC
         -lstdc++
         -lsupc++
         -Wl,--end-group
-        -Wl,-z,max-page-size=8
+        -Wl,-z,max-page-size=8,-z,separate-code
         -Wl,--print-memory-usage
     >
 

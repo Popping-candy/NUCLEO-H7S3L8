@@ -1,10 +1,12 @@
+#include "Driver_Cfg.h"
 #include <stddef.h>
 #include "BootImage.h"
 #include "BootMemory.h"
 #include "Delay.h"
 #include "Dio.h"
-#include "Fls.h"
+#include "Cdd_Nor.h"
 #include "Mcu.h"
+#include "Det.h"
 #include "NucleoConsole.h"
 #include "Port.h"
 #include "Uart.h"
@@ -78,23 +80,23 @@ static void Hboot_ClearInterrupts(void)
 int main(void)
 {
     BootMemory_BlockWindow();
-    Mcu_Init();
-    if (Mcu_InitClock(MCU_CLOCK_PLL1_600MHZ) == MCU_CLOCK_OK) {
-        (void)Mcu_DistributePllClock();
-    }
-    Port_Init(NULL);
+    Det_Init(NULL);
+    Det_Start();
+    Mcu_Init(&Mcu_Config);
+    (void)Mcu_ApplyClock(BOARD_CLOCK, MCU_PLL_POLL_LIMIT);
+    Port_Init(&Port_Config);
     if (!Delay_Init()) {
         Hboot_Stop(HBOOT_DELAY, 0U, "DWT");
     }
-    console = Nucleo_ConfigureVcpPins() && Uart_Init(115200U) == UART_OK;
+    console = Nucleo_ConfigureVcpPins() && Uart_Init(BOARD_BAUD) == UART_OK;
     Hboot_Message("Hboot1: slot A\r\n");
     if (Dio_ReadChannel(DioConf_DioChannel_B2) == STD_LOW &&
         Delay_Ms(20U) && Dio_ReadChannel(DioConf_DioChannel_B2) == STD_LOW) {
         Hboot_Stop(HBOOT_BUTTON, 0U, "B2");
     }
 
-    const Fls_ResultType fls = Fls_Init();
-    if (fls != FLS_OK) {
+    const Cdd_Nor_ResultType fls = Cdd_Nor_Init();
+    if (fls != CDD_NOR_OK) {
         Hboot_Stop(HBOOT_FLS, (uint32)fls, "NOR init");
     }
     BootImage image;
@@ -102,8 +104,8 @@ int main(void)
     if (check != BOOT_IMAGE_OK) {
         Hboot_Stop(HBOOT_IMAGE, (uint32)check, Hboot_ImageReason(check));
     }
-    const Fls_ResultType mapped = Fls_EnableMappedRead();
-    if (mapped != FLS_OK) {
+    const Cdd_Nor_ResultType mapped = Cdd_Nor_EnableMappedRead();
+    if (mapped != CDD_NOR_OK) {
         Hboot_Stop(HBOOT_XIP, (uint32)mapped, "XSPI2 mapping");
     }
     BootMemory_AllowAppA();

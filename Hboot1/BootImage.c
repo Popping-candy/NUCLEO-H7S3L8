@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include "BootImage.h"
-#include "Fls.h"
+#include "Crc.h"
+#include "Cdd_Nor.h"
 #include "ImageFormat.h"
 
 #define APP_VECTOR_BASE (BOARD_NOR_BASE + BOARD_APP_A_OFFSET + BOARD_IMAGE_HEADER_SIZE)
@@ -12,19 +13,6 @@ static uint32 BootImage_ReadLE32(const uint8 *data)
 {
     return (uint32)data[0] | ((uint32)data[1] << 8U) |
            ((uint32)data[2] << 16U) | ((uint32)data[3] << 24U);
-}
-
-/* CRC-32/ISO-HDLC，init 和 xorout 都是全 1。 */
-static uint32 BootImage_Crc(uint32 crc, const uint8 *data, uint32 length)
-{
-    while (length-- != 0U) {
-        crc ^= *data++;
-        for (uint8 bit = 0U; bit < 8U; ++bit) {
-            const uint32 reflected = (crc & 1U) != 0U ? 0xEDB88320U : 0U;
-            crc = (crc >> 1U) ^ reflected;
-        }
-    }
-    return crc;
 }
 
 static bool BootImage_ValidVector(uint32 msp, uint32 reset, uint32 length)
@@ -39,7 +27,7 @@ static bool BootImage_ValidVector(uint32 msp, uint32 reset, uint32 length)
 BootImage_Result BootImage_ValidateA(BootImage *image)
 {
     uint8 header[IMAGE_HEADER_BYTES];
-    if (Fls_Read(BOARD_APP_A_OFFSET, header, sizeof header) != FLS_OK) {
+    if (Cdd_Nor_Read(BOARD_APP_A_OFFSET, header, sizeof header) != CDD_NOR_OK) {
         return BOOT_IMAGE_READ_ERROR;
     }
 
@@ -54,7 +42,7 @@ BootImage_Result BootImage_ValidateA(BootImage *image)
         BootImage_ReadLE32(header + IMAGE_BOOT_ABI_OFFSET) != IMAGE_BOOT_ABI) {
         return BOOT_IMAGE_FORMAT;
     }
-    if (~BootImage_Crc(UINT32_MAX, header, IMAGE_HEADER_CRC_OFFSET) !=
+    if (Crc_CalculateCRC32(header, IMAGE_HEADER_CRC_OFFSET, 0U, TRUE) !=
         BootImage_ReadLE32(header + IMAGE_HEADER_CRC_OFFSET)) {
         return BOOT_IMAGE_HEADER_CRC;
     }
@@ -66,7 +54,7 @@ BootImage_Result BootImage_ValidateA(BootImage *image)
     }
 
     uint8 block[CRC_CHUNK];
-    if (Fls_Read(APP_PAYLOAD_OFFSET, block, 8U) != FLS_OK) {
+    if (Cdd_Nor_Read(APP_PAYLOAD_OFFSET, block, 8U) != CDD_NOR_OK) {
         return BOOT_IMAGE_READ_ERROR;
     }
     const uint32 msp = BootImage_ReadLE32(block);
@@ -75,17 +63,17 @@ BootImage_Result BootImage_ValidateA(BootImage *image)
         return BOOT_IMAGE_VECTOR;
     }
 
-    uint32 crc = UINT32_MAX;
+    uint32 crc = 0U;
     for (uint32 pos = 0U; pos < length;) {
         const uint32 left = length - pos;
         const uint32 count = left < sizeof block ? left : sizeof block;
-        if (Fls_Read(APP_PAYLOAD_OFFSET + pos, block, count) != FLS_OK) {
+        if (Cdd_Nor_Read(APP_PAYLOAD_OFFSET + pos, block, count) != CDD_NOR_OK) {
             return BOOT_IMAGE_READ_ERROR;
         }
-        crc = BootImage_Crc(crc, block, count);
+        crc = Crc_CalculateCRC32(block, count, crc, pos == 0U);
         pos += count;
     }
-    if (~crc != BootImage_ReadLE32(header + IMAGE_PAYLOAD_CRC_OFFSET)) {
+    if (crc != BootImage_ReadLE32(header + IMAGE_PAYLOAD_CRC_OFFSET)) {
         return BOOT_IMAGE_PAYLOAD_CRC;
     }
 

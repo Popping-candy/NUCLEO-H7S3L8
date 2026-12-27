@@ -1,5 +1,6 @@
 #include "Delay.h"
 #include "Mcu.h"
+#include "Det.h"
 #include "NucleoConsole.h"
 #include "NucleoDemo.h"
 
@@ -33,18 +34,33 @@ static void App_PrintClock(void)
     (void)Nucleo_WriteText("\r\n");
 }
 
+extern bool App_EnableXipCache(void);
+
 int main(void)
 {
     appDataOk = appData == APP_DATA_CANARY;
     appBssOk = appInterruptCount == 0U;
 
     /* 读取并接管 Hboot1 留下的 RCC，外存取指期间不切换 PLL。 */
-    Mcu_Init();
+    bool cacheReady = App_EnableXipCache();
+    Det_Init(NULL);
+    Det_Start();
+    Mcu_Init(&Mcu_Config);
+#if defined(XIP_GUARD_TEST)
+    extern bool Test_XipGuard(void);
+    bool guarded = Test_XipGuard();
+    Det_Init(NULL);
+    Det_Start();
+#endif
     NucleoDemo_Init();
     __asm volatile ("cpsie i" ::: "memory");
     APP_ICSR = APP_PENDSV_SET;
     __asm volatile ("dsb\n\tisb" ::: "memory");
     App_PrintClock();
+#if defined(XIP_GUARD_TEST)
+    (void)Nucleo_WriteText(guarded ? "XIP guard OK\r\n" : "XIP guard FAILED\r\n");
+#endif
+    (void)Nucleo_WriteText(cacheReady ? "App A: I-cache ON\r\n" : "App A: I-cache OFF\r\n");
     if (!appDataOk || !appBssOk || appInterruptCount != 1U) {
         (void)Nucleo_WriteText("App A: startup self-test FAILED\r\n");
         for (;;) {}

@@ -20,8 +20,11 @@ enable_language(C CXX ASM)
 
 set(PROJECT_NAME NUCLEO-H7S3L8)
 
+option(FAULT_BOARD_TEST "Run isolated fault capture test" OFF)
 option(EFLS_BOARD_TEST "Build the on-target Efls regression entry point" OFF)
 option(FLS_BOARD_TEST "Build the on-target Fls regression entry point" OFF)
+option(MCAL_BOARD_TEST "Run driver integration tests" OFF)
+option(WDG_BOARD_TEST "Run IWDG reset test" OFF)
 include(cmake/image.cmake)
 add_executable(${PROJECT_NAME})
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "${IMAGE_NAME}")
@@ -29,15 +32,25 @@ set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "${IMAGE_NAME}")
 # Include additional CMake files for flags, components, and files
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/flags.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/components.cmake)
-if(EFLS_BOARD_TEST OR FLS_BOARD_TEST OR NOT FIRMWARE_IMAGE STREQUAL "Internal")
+if(FAULT_BOARD_TEST OR WDG_BOARD_TEST OR MCAL_BOARD_TEST OR EFLS_BOARD_TEST OR FLS_BOARD_TEST OR NOT FIRMWARE_IMAGE STREQUAL "Internal")
   target_compile_options(${PROJECT_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-g3>)
 endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/files.cmake)
 
+include(cmake/drivers.cmake)
+if(MCAL_BOARD_TEST)
+  target_sources(${PROJECT_NAME} PRIVATE tests/mcal/requirements.c tests/mcal/stack.S)
+endif()
+
 if(FIRMWARE_IMAGE STREQUAL "Hboot1")
   target_sources(${PROJECT_NAME} PRIVATE Hboot1/BootImage.c Hboot1/BootMemory.c Hboot1/BootJump.S)
 elseif(FIRMWARE_IMAGE STREQUAL "AppA")
-  find_program(NODE_EXECUTABLE NAMES node nodejs REQUIRED)
+  target_sources(${PROJECT_NAME} PRIVATE App/XipCache.c)
+  option(XIP_GUARD_TEST "Test XIP protections on the board" OFF)
+  if(XIP_GUARD_TEST)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE XIP_GUARD_TEST=1)
+    target_sources(${PROJECT_NAME} PRIVATE tests/boot/xip-guard.c)
+  endif()
   set(APP_VERSION "1" CACHE STRING "Unsigned 32-bit App image version")
   set(APP_SLOT_BIN "${CMAKE_CURRENT_BINARY_DIR}/AppA.slot.bin")
   add_custom_command(OUTPUT "${APP_SLOT_BIN}"
@@ -48,84 +61,4 @@ elseif(FIRMWARE_IMAGE STREQUAL "AppA")
   add_custom_target(AppAImage ALL DEPENDS "${APP_SLOT_BIN}")
 endif()
 
-# Add sources to executable/library
-target_sources(${PROJECT_NAME} PRIVATE
-  Board/NucleoConsole.c
-  Board/NucleoDemo.c
-  Board/NucleoXspi.c
-  Drivers/Xspi/hal/Xspi.c
-  Drivers/Xspi/drv/Xspi_Drv.c
-  Drivers/Fls/hal/Fls.c
-  Drivers/Fls/drv/Fls_Drv.c
-  Drivers/Efls/hal/Efls.c
-  Drivers/Efls/drv/Efls_Drv.c
-  Drivers/Efls/reg/Efls_Reg.c
-  Drivers/Delay/hal/Delay.c
-  Drivers/Delay/drv/Delay_Drv.c
-  Drivers/Mcu/hal/Mcu.c
-  Drivers/Mcu/drv/Mcu_Drv.c
-  Drivers/Mcu/drv/Mcu_System.c
-  Drivers/Gpio/Gpio_Pins.c
-  Drivers/Port/hal/Port.c
-  Drivers/Port/drv/Port_Drv.c
-  Drivers/Dio/hal/Dio.c
-  Drivers/Dio/drv/Dio_Drv.c
-  Drivers/Uart/hal/Uart.c
-  Drivers/Uart/drv/Uart_Drv.c
-)
-
-# Add include directories
-target_include_directories(${PROJECT_NAME} PRIVATE
-  Inc
-  Board
-  Drivers/Xspi/hal
-  Drivers/Xspi/drv
-  Drivers/Xspi/reg
-  Drivers/Fls/hal
-  Drivers/Fls/drv
-  Drivers/Fls/reg
-  "${CMAKE_CURRENT_BINARY_DIR}/generated"
-  Drivers/Gpio
-  Drivers/Efls/hal
-  Drivers/Efls/drv
-  Drivers/Efls/reg
-  Drivers/Delay/hal
-  Drivers/Delay/drv
-  Drivers/Delay/reg
-  Drivers/Mcu/hal
-  Drivers/Mcu/drv
-  Drivers/Mcu/reg
-  Drivers/Gpio/reg
-  Drivers/Port/hal
-  Drivers/Port/drv
-  Drivers/Dio/hal
-  Drivers/Dio/drv
-  Drivers/Uart/hal
-  Drivers/Uart/drv
-  Drivers/Uart/reg
-)
-
-# Compiler options
-target_compile_options(${PROJECT_NAME} PRIVATE
-  # User defined compiler options
-)
-
-# Add additional defined symbols
-target_compile_definitions(${PROJECT_NAME} PRIVATE
-  # Add additional defined symbols here
-)
-
-# Linker options
-target_link_options(${PROJECT_NAME} PRIVATE 
-  # User defined linker options
-)
-
-# Add additional linker search directories
-target_link_directories(${PROJECT_NAME} PRIVATE
-  # Add additional linker search directories here
-)
-
-# Add additional linker libraries
-target_link_libraries(${PROJECT_NAME} PRIVATE
-  # Add additional linker libraries here
-)
+include(cmake/install.cmake)

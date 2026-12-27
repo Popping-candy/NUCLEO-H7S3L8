@@ -145,15 +145,23 @@ SECTIONS
   _sidata = LOADADDR(.data);
 
   /* Initialized data section */
-  .data : ALIGN(4)
+  .data : ALIGN(8)
   {
     _sdata = .;        /* create a global symbol at data start */
     *(.data)           /* .data sections */
     *(.data*)          /* .data* sections */
-    *(.RamFunc)        /* .RamFunc sections */
-    *(.RamFunc*)       /* .RamFunc* sections */
-    . = ALIGN(4);
+    . = ALIGN(8);
   } >RAM AT> FLASH
+
+  /* Distinct ELF permissions, contiguous startup copy from _sidata. */
+  .RamFunc (READONLY) : ALIGN(8)
+  {
+    *(.RamFunc .RamFunc.*)
+    . = ALIGN(8);
+  } >RAM AT> FLASH
+  ASSERT(SIZEOF(.RamFunc) == 0 ||
+         LOADADDR(.RamFunc) - _sidata == ADDR(.RamFunc) - _sdata,
+         "Non-contiguous RamFunc initialization")
 
   .tdata : ALIGN(4)
   {
@@ -163,6 +171,8 @@ SECTIONS
     PROVIDE(__data_end = .);
     PROVIDE(__tdata_end = .);
   } >RAM AT> FLASH
+  ASSERT(SIZEOF(.tdata) == 0 || LOADADDR(.tdata) - _sidata == ADDR(.tdata) - _sdata,
+         "Non-contiguous TLS initialization")
   PROVIDE( __tdata_start = ADDR(.tdata) );
   PROVIDE( __tdata_size = __tdata_end - __tdata_start );
 
@@ -200,6 +210,19 @@ SECTIONS
   PROVIDE( __arm32_tls_tcb_offset = MAX(8, __tls_align) );
   PROVIDE( __arm64_tls_tcb_offset = MAX(16, __tls_align) );
 
+  .mcal_dma (NOLOAD) : ALIGN(32)
+  {
+    *(.mcal_dma)
+    . = ALIGN(32);
+  } > RAM
+  ASSERT((ADDR(.mcal_dma) & 31) == 0, "DMA buffer alignment")
+
+  .mcal_ram (NOLOAD) : ALIGN(32)
+  {
+    *(.mcal_ram)
+  } > RAM
+  ASSERT(SIZEOF(.mcal_ram) == 0 || SIZEOF(.mcal_ram) == 512, "MCU application RAM layout")
+
   .bss (NOLOAD) : ALIGN(4)
   {
     *(.bss)
@@ -220,7 +243,19 @@ SECTIONS
     __NONCACHEABLEBUFFER_END = .;  /* create symbol for start of section */
   } > RAM_NONCACHEABLEBUFFER
 
-  /* Reserve minimum heap at the bottom of DTCM, and stack at its linked address. */
+  /* Shared by bootloader and application. Excluded from reset zero-fill. */
+  .fault_record ORIGIN(DTCM) (NOLOAD) :
+  {
+    KEEP(*(.fault_record))
+  } >DTCM
+  ASSERT(SIZEOF(.fault_record) <= 0x40, "Retained fault record too large")
+  .fault_stack (ORIGIN(DTCM) + 0x40) (NOLOAD) :
+  {
+    . += 0x1C0;
+    __fault_stack_top = .;
+  } >DTCM
+
+  /* The heap follows the reserved fault area. */
   ._user_heap (NOLOAD) :
   {
     . = ALIGN(8);

@@ -1,3 +1,4 @@
+#include "Driver_Cfg.h"
 /**
  ******************************************************************************
  * @file           : main.c
@@ -17,14 +18,15 @@
  */
 
 #include "Mcu.h"
+#include "Det.h"
 #include "NucleoDemo.h"
 
 int main(void)
 {
-    Mcu_Init();
-    if (Mcu_InitClock(MCU_CLOCK_PLL1_600MHZ) == MCU_CLOCK_OK) {
-        (void)Mcu_DistributePllClock();
-    }
+    Det_Init(NULL);
+    Det_Start();
+    Mcu_Init(&Mcu_Config);
+    (void)Mcu_ApplyClock(BOARD_CLOCK, MCU_PLL_POLL_LIMIT);
     NucleoDemo_Init();
     NucleoDemo_Run();
 }
