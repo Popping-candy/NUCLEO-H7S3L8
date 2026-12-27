@@ -19,10 +19,10 @@ add_library(H7Drivers STATIC
   Drivers/Services/Det.c Drivers/Services/Crc.c Drivers/Services/Crc_Hw.c
   Drivers/Gpio/Gpio_Pins.c
   Drivers/Mcu/drv/Mcu_System.c
-  Drivers/Mem/Mem.c Drivers/Efls/reg/Efls_Reg.c Drivers/Fls/hal/Fls.c
+  Drivers/Mem/Mem.c Drivers/Efls/reg/Efls_Reg.c Drivers/Fls/Fls.c
 )
 target_include_directories(H7Drivers PUBLIC Inc Board Drivers/Cdd_Fault Drivers/Cdd_Rtc Drivers/Cdd_Record Drivers/Eth Drivers/Serial Drivers/Adc
-  Drivers/Cdd_Vcp Drivers/Cdd_Lan8742 Drivers/Can Drivers/Mem Drivers/Fls/hal Drivers/Timer Drivers/Gpio Drivers/Services
+  Drivers/Cdd_Vcp Drivers/Cdd_Lan8742 Drivers/Can Drivers/Mem Drivers/Fls Drivers/Timer Drivers/Gpio Drivers/Services
   "${CMAKE_CURRENT_BINARY_DIR}/generated" PRIVATE Drivers/Gpio/reg)
 foreach(module Mcu Port Dio Delay Uart Xspi Cdd_Nor Efls)
   target_sources(H7Drivers PRIVATE Drivers/${module}/hal/${module}.c Drivers/${module}/drv/${module}_Drv.c)

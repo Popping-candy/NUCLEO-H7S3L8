@@ -74,7 +74,7 @@ test('legacy Fls parameters follow sector geometry and scheduler budgets', () =>
     assert.equal(+v.FlsBaseAddress,0x0800e000);
     assert.equal(v.FlsTotalSize,v.FlsSectorSize);
     assert.equal(v.FlsDefaultMode,'MEMIF_MODE_SLOW');
-    const header = require('node:fs').readFileSync(require('node:path').join(__dirname,'../../Drivers/Fls/hal/Fls.h'),'utf8');
+    const header = require('node:fs').readFileSync(require('node:path').join(__dirname,'../../Drivers/Fls/Fls.h'),'utf8');
     for (const [macro,key] of Object.entries({TOTAL_SIZE:'TotalSize',PAGE_SIZE:'PageSize',
         READ_FAST:'MaxReadFastMode',READ_NORMAL:'MaxReadNormalMode',
         WRITE_FAST:'MaxWriteFastMode',WRITE_NORMAL:'MaxWriteNormalMode'})) {

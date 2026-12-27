@@ -9,10 +9,10 @@ install(FILES Drivers/Cdd_Fault/Cdd_Fault.h Drivers/Cdd_Rtc/Cdd_Rtc.h Drivers/Cd
         Drivers/Gpio/Gpio_Pins.h
         "${CMAKE_CURRENT_BINARY_DIR}/generated/Driver_Cfg.h"
         "${CMAKE_CURRENT_BINARY_DIR}/generated/MemoryLayout.h" DESTINATION include)
-foreach(module Adc Can Eth Mem Serial Timer Services Cdd_Lan8742 Cdd_Vcp)
+foreach(module Adc Can Eth Mem Fls Serial Timer Services Cdd_Lan8742 Cdd_Vcp)
   install(DIRECTORY Drivers/${module}/ DESTINATION include FILES_MATCHING
           PATTERN "*.h" PATTERN "*_Reg.h" EXCLUDE)
 endforeach()
-foreach(module Mcu Port Dio Delay Uart Xspi Cdd_Nor Efls Fls)
+foreach(module Mcu Port Dio Delay Uart Xspi Cdd_Nor Efls)
   install(DIRECTORY Drivers/${module}/hal/ DESTINATION include FILES_MATCHING PATTERN "*.h")
 endforeach()

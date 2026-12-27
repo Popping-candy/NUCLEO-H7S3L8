@@ -115,7 +115,7 @@ function report(dir, elf) {
         Adc_MainFunction:['tests/mcal/board.c:Converted']
     } : {};
     if (reports.some(s => s.replaceAll('\\','/').includes('tests/efls/board.c:JobEnd'))) {
-        const source = 'Drivers/Fls/hal/Fls.c:Fls_Finish';
+        const source = 'Drivers/Fls/Fls.c:Fls_Finish';
         bindings[source] = ['tests/efls/board.c:JobEnd','tests/efls/board.c:JobError'];
         guards[source] = 'fls';
     }

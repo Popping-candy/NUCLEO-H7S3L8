@@ -34,7 +34,7 @@ $probe = Read-Host '输入 NUCLEO-H7S3L8 对应的 ST-LINK SN'
 
 ## Cdd_Nor 外置 NOR 实板回归
 
-使用 FlsBoardTest 预设和 [测试源码](fls/board.c)，准备对应板卡的完整备份。测试在两个 GDB 检查点分别判定只读和擦写结果。先比较备份样本，再放行已核对的实验扇区。 [第 2 步实测与复现](../docs/firmware/hboot1-step2.md)
+兼容原有 FlsBoardTest 预设，入口为 [tests/nor/board.c](nor/board.c)。它测试外置 Cdd_Nor。片内 Fls、Mem 测试在 [EflsBoardTest](efls/board.c)。外置 NOR 专项默认仅构建。测试在两个 GDB 检查点分别判定只读和擦写结果。先比较备份样本，再放行已核对的实验扇区。 [第 2 步实测与复现](../docs/firmware/hboot1-step2.md)
 
 ## App A 镜像主机测试
 
