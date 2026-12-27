@@ -1,5 +1,9 @@
 # 开发笔记
 
+**当前版本**　[驱动包用户手册](drivers/manual.md) · [设计和模块边界](drivers/design.md) · [2026-12-27 回归](drivers/validation.md) · [总线、缓冲和配置](drivers/integration.md) · [R24-11 需求追踪](drivers/trace.md)
+
+早期记录中的外存 Fls 已迁移到 Cdd_Nor。当前 Mem 和 Fls 只管理片内第 7 扇区。当前工作采用 Classic R24-11 接口子集，旧报告中的构建尺寸及 API 名称以当时版本为准。
+
 [返回项目首页](../README.md)
 
 [Hboot1 与 App 启动方案](firmware/hboot1-app.md) · [实施与阶段报告](firmware/hboot1-implementation.md) · [后续模块路线图](firmware/roadmap.md) · [固件测试](../tests/README.md)

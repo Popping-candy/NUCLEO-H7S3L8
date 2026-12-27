@@ -1,5 +1,7 @@
 # Hboot1 实现第 3 步：App A 单槽 XIP
 
+本文为重构前的阶段记录。新工程的外存 Fls 已改为 Cdd_Nor，App A 启动时增加 MPU 校验与 I-Cache 设置。更新的镜像尺寸、烧录与回退流程见[驱动包手册](../drivers/manual.md#上板和恢复)。
+
 ## 交付
 
 | 产物 | 用途 |

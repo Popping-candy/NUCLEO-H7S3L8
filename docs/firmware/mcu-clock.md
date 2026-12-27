@@ -1,5 +1,7 @@
 # MCU 启动与时钟
 
+当前调用为 Mcu_Init(&Mcu_Config)，Mcu_InitClock 和 Mcu_DistributePllClock 返回 E_OK 或 E_NOT_OK，细分错误由 Mcu_GetLastClockError 查询。App A 只接管时钟。HSI 为 CLKP 默认源，ADC1 选择 CLKP/4，SPI1 选择 CLKP 后再分频，I²C1 选择 HSI。两者均检查 HSI 就绪且未分频，退出时恢复对应 SPI1SEL 或 I2C1_I3C1SEL。SPI1 默认分频编码 5，时钟标称 1 MHz，异步监督依赖 DWT。FDCAN1 回环使用 HSE，ETH 使用 PB6 外部 RMII 参考，TIM2/3/4/5/6 和 APB2 的 TIM15 以 1 MHz 计数，TIM3 可按组配置产生 ADC1 TRGO，TIM12 在测量和时间戳模式以 4 MHz 捕获 HSI/1024，在计数模式用 TI1 外部时钟模式 1。FDCAN1 标称 24 MHz ÷ 3 ÷ 16 = 500 kbit/s，启用 BRS 时数据相位 24 MHz ÷ 1 ÷ 12 = 2 Mbit/s。见[设计](../drivers/design.md)。
+
 [开发笔记](../README.md) · [RCC 寄存器](../reference/registers/system.md#rcc)
 
 当前固件从片内 Flash 启动。启动汇编先调用 [SystemInit](../../Drivers/Mcu/drv/Mcu_System.c) 设置 VTOR 和 FPU，再初始化 C 运行时。[main.c](../../Src/main.c) 在 Port 初始化之前配置 MCU 时钟。
@@ -28,9 +30,9 @@
 
 ## 调试与回退
 
-- 默认入口调用 Mcu_Init、Mcu_InitClock，再调用 Mcu_DistributePllClock。初始化返回后可用 Mcu_GetPllStatus 检查 PLL1RDY。选择 HSI 档时只调用前两个接口。
+- 默认入口和 Hboot1 调用 Mcu_Init 和 Mcu_ApplyClock。后者以 MCU_PLL_POLL_LIMIT 为最大查询次数。分步调用时，Mcu_InitClock 只启动锁定，CPU 仍用 HSI。必须轮询 Mcu_GetPllStatus，锁定后才能调用 Mcu_DistributePllClock。未锁定时分配返回 E_NOT_OK，保持寄存器并报告 0x0E。HSI 档无需分配。
 - PLL 启动或切换失败时，保留首个硬件失败阶段，尝试切回 HSI 并确认 SWS，然后恢复 HSI 的总线分频与 Flash 时序。回退结果独立保存。等待使用有上限的寄存器轮询次数。
-- 在 [main.c](../../Src/main.c) 的 Port_Init 调用处停住后，可在 GDB 执行 `p mcuBootReport` 和 `p SystemCoreClock`。PLL 档预期 source 为 MCU_SOURCE_PLL1、error 为 MCU_CLOCK_OK。复位标志是 RCC_RSR 的原始快照，可同时出现 PORRSTF、PINRSTF、BORRSTF 等标志，驱动保留它们供排查。
+- 在 [NucleoDemo.c](../../Board/NucleoDemo.c) 建立 mcuBootReport 后停住，可在 GDB 执行 `p mcuBootReport` 和 `p SystemCoreClock`。PLL 档预期 clocks.source 为 MCU_SOURCE_PLL1、error 为 MCU_CLOCK_OK。复位标志是 RCC_RSR 的原始快照，可同时出现 PORRSTF、PINRSTF、BORRSTF 等标志，驱动保留它们供排查。
 - 可通过 `x/wx 0x58024400` 查看 PLL1RDY，`x/wx 0x58024410` 查看 SWS，`x/wx 0x52002000` 查看 Flash 时序。PLL 档预期 SWS 掩码结果为 0x18。默认 600 MHz 档的 FLASH_ACR 低六位为 0x37，192 MHz 兼容档为 0x12。 [600 MHz 寄存器读回](clock-600mhz-report.md)
 
 ## 2026-11-09 只读附加记录
@@ -46,3 +48,7 @@
 - FLASH_ACR = 0x12。启动报告和寄存器分频配置一致，标称 CPU 192 MHz、AHB 96 MHz、APB1/2/4/5 各 48 MHz，error 为 MCU_CLOCK_OK。频率为寄存器推算值，待 MCO 实测。
 - GPIOD_ODR = 0x0400，PD10 输出锁存位置位。单步 PC 从 0x080011F8 进入 0x08001254，随后 detach，固件继续运行。
 
+
+## 浅睡眠验证
+
+依据 [PM0253 第 2.6.2 节](https://www.st.com/resource/en/programming_manual/DM00237416.pdf#page=51)，受 PRIMASK 屏蔽且优先级足够的中断可唤醒执行 WFI 的内核。Mcu_SetMode 不改 RCC、PWR 或备份域。配置 RUN 会清除 SCR 中 SLEEPDEEP 与 SLEEPONEXIT。配置 SLEEP 临时清除两位，WFI 返回后恢复原值，调用方负责恢复 PRIMASK。先准备已使能的唤醒源。验证环境、TIM2 挂起位和回调时序见[实板报告](../drivers/validation.md)。未测功耗，调试请求也可提前结束 WFI。

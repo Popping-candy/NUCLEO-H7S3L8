@@ -1,5 +1,7 @@
 # USART3 调试串口
 
+当前演示使用 [Cdd_Vcp](../../Drivers/Cdd_Vcp/Cdd_Vcp.h) 在主循环限量轮询，灯光由 GPT 节拍推进。下文为底层串口配置及早期验证。App A 开启 I-Cache 后的回显见[驱动回归](../drivers/validation.md)。
+
 [开发笔记](../README.md) · [Port / Dio](autosar-gpio.md) · [MCU 时钟](mcu-clock.md) · [命令行烧录](../toolchain/stlink-gdb-cli.md)
 
 ## 使用板载虚拟串口

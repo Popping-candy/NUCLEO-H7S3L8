@@ -1,5 +1,25 @@
 # 外设与 I/O
 
+## 驱动包资源分配
+
+板级 Port 禁止改配 SWD 的 PA13、PA14，并检查外设所有权。Pwm、Icu、Spi、Cdd_I2c 退出后可重配相应引脚。VCP、RMII 参考、MDC 和 MDIO 在本镜像内保持归属。见[互斥说明](../drivers/integration.md#引脚归属)。
+
+[实板条件及读数](../drivers/validation.md) · [DS14359 复用表](https://www.st.com/resource/en/datasheet/stm32h7s3l8.pdf) · [UM3276](https://www.st.com/resource/en/user_manual/dm01032590.pdf)
+
+| 资源 | 引脚、复用及互斥 |
+| --- | --- |
+| TIM2 / TIM5 / TIM6 | GPT 周期和单次、Wdg 专用 1 ms 中断，无输出引脚 |
+| TIM3 / TIM12 | 可选 ADC1 每个通道触发一次更新事件。TIM12 TI1 选 HSI/1024，周期、占空比、时间戳和边沿计数互斥，不占用引脚。TIM12 IRQ 113 |
+| TIM4_CH2 | PD13 AF2，LD2，Pwm 接管后禁止作为 Dio 操作。IRQ 53 读取 PD13 输入电平筛选通知 |
+| TIM15_CH1 / CH2 | 两个内部比较通道共享 1 MHz 自由运行计数器和 IRQ 116，均不接引脚 |
+| EXTI13 | PC13，B2 低有效，SBS_EXTICR3 选择 PC。实测软件触发 |
+| ADC1 | 内部通道 17 和 16，未驱动 PA3。软件逐个启动或 TIM3_TRGO 的上升沿触发不连续序列 |
+| CRC / RTC | CRCEN 在计算期间独占。RTC 仅读取已配置的 LSE 日历，未改变 X2 或备份域配置 |
+| SPI1 | PA5/PA6 AF5 时钟与输入，轮询和 IRQ58 上拉输入实测。外接配置另用 PB5 AF5 输出、PD14 GPIO 低有效片选，后两者和外部传输待验证 |
+| I²C1 | PB8/PB9 AF4，开漏。内上拉仅用于空总线探测，外设需按时序和电容配置外部上拉 |
+| ETH | PG6/PA2 AF11 管理接口，PB6 AF11 参考时钟。内部回环不配置外部 TX/RX 数据脚 |
+| FDCAN1 | 测试与监视使能，Classic 和 FD 内部回环，不复用 PB8/PB9，不驱动外部总线 |
+
 [返回首页](../../README.md) · [硬件引脚](hardware.md) · [内存与存储](../firmware/memory-storage.md)
 
 板级连线查 UM3276/B02 原理图，复用功能和电气限制查 DS14359，时钟、寄存器、DMA 请求和中断查 RM0477，已知限制查 ES0596。引脚以实际工程配置和接线记录为准。使用 CubeMX 时一并核对 `.ioc`。 [资料入口](../reference/references.md) · [ST 板卡示例](https://github.com/STMicroelectronics/STM32CubeH7RS/tree/main/Projects/NUCLEO-H7S3L8/Examples)

@@ -1,5 +1,7 @@
 # 固件测试
 
+[驱动回归与上板步骤](../docs/drivers/manual.md#上板和恢复) · [最新实测结果](../docs/drivers/validation.md)。主机测试执行 node --test tests/boot/pack.test.cjs tests/config/profile.test.cjs。构建八个预设并打包执行 tools/package.ps1。
+
 ## Efls 片内 Flash 实板回归
 
 [测试源码](efls/board.c) 通过 Efls 对外接口验证片内 Flash。测试镜像有独立的入口，使用和应用相同的链接脚本与驱动。刷入后先等 GDB 触发，然后备份 Efls 区、执行用例并恢复数据。
@@ -26,11 +28,11 @@ $probe = Read-Host '输入 NUCLEO-H7S3L8 对应的 ST-LINK SN'
 .\tests\efls\run-board.ps1 -ProbeSerial $probe
 ```
 
-脚本将测试镜像的装载范围限制在第 0 扇区。通过 SWD 备份片内 64 KiB 后，烧录测试镜像并启动测试。测试固件在第 7 扇区做擦写并恢复原字节，主机脚本恢复第 0 扇区的原固件并比较整片读回的 SHA-256。备份与日志保存在项目已忽略的 `flash-backups/efls-tests/` 下。测试期间保持板卡供电并关闭占用该探针的其他调试会话。
+脚本拒绝固件装载段越过前 56 KiB。通过 SWD 备份片内 64 KiB 后，烧录测试镜像并启动测试。测试固件在第 7 扇区做擦写并恢复原字节，主机脚本按实际 LOAD 覆盖范围恢复完整的相关扇区并比较整片读回的 SHA-256。备份与日志保存在项目已忽略的 `flash-backups/efls-tests/` 下。测试期间保持板卡供电并关闭占用该探针的其他调试会话。
 
 通过时 `failureLine` 为 0、`backupStatus` 和 `restoreStatus` 均为 `EFLS_OK`，并打印整片恢复校验结果。失败时先看 `test.log`、`test.err` 和原始备份 `internal-before.bin`。`failureLine` 指向源码中失败的断言，`actual` 和 `expected` 分别记录实测值和预期值。若整片恢复校验失败，保留原始备份，定位差异扇区后再恢复。 [Efls 接口与实板记录](../docs/firmware/efls.md)
 
-## Fls 外置 NOR 实板回归
+## Cdd_Nor 外置 NOR 实板回归
 
 使用 FlsBoardTest 预设和 [测试源码](fls/board.c)，准备对应板卡的完整备份。测试在两个 GDB 检查点分别判定只读和擦写结果。先比较备份样本，再放行已核对的实验扇区。 [第 2 步实测与复现](../docs/firmware/hboot1-step2.md)
 

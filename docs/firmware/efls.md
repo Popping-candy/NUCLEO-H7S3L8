@@ -2,7 +2,7 @@
 
 [开发笔记](../README.md) · [内存与存储](memory-storage.md) · [Flash 寄存器](../reference/registers/memory-dma.md#flash)
 
-Efls 是 STM32H7S3L8H6 的片内用户 Flash 驱动。Fls 留给板载外置 NOR。链接脚本将前 56 KiB 留给固件，将第 7 扇区（0x0800E000–0x0800FFFF，8 KiB）留给 Efls。所有参数使用相对于该区起点的字节偏移。
+Efls 是 STM32H7S3L8H6 的片内用户 Flash 驱动。当前 [Fls](../drivers/manual.md) 为其异步调度层，板载外置 NOR 使用 Cdd_Nor。Mem、Fls、Efls 和 Cdd_Record 争用时会拒绝新操作。下方旧版实测的镜像和构建说明以测试当时为准。链接脚本将前 56 KiB 留给固件，将第 7 扇区（0x0800E000–0x0800FFFF，8 KiB）留给 Efls。所有参数使用相对于该区起点的字节偏移。
 
 | 接口 | 用法 |
 | --- | --- |
@@ -13,7 +13,7 @@ Efls 是 STM32H7S3L8H6 的片内用户 Flash 驱动。Fls 留给板载外置 NOR
 | Efls_Write | 偏移和长度均按 16 字节对齐。要求目标区为擦除态，逐 Flash word 编程并读回。全 FF 块保持擦除态。 |
 | Efls_GetLastFlashFlags | 读取最近一次实际擦写操作捕获的 FLASH_ISR。 |
 
-[HAL](../../Drivers/Efls/hal/Efls.h) 定义接口与返回值。[DRV](../../Drivers/Efls/drv/Efls_Drv.c) 做边界、对齐和读回检查。[寄存器层](../../Drivers/Efls/reg/Efls_Reg.c) 解锁控制器、发起操作、轮询 BUSY/QW、检查错误并上锁。启动代码把擦写例程复制到 AXI SRAM。它沿用链接脚本现有的 .RamFunc 机制，链接了该例程的镜像会产生一个同时包含可写数据与可执行代码的 RAM 段，GNU ld 会提示 RWX。
+[HAL](../../Drivers/Efls/hal/Efls.h) 定义接口与返回值。[DRV](../../Drivers/Efls/drv/Efls_Drv.c) 做边界、对齐和读回检查。[寄存器层](../../Drivers/Efls/reg/Efls_Reg.c) 解锁控制器、发起操作、轮询 BUSY/QW、检查错误并上锁。启动代码把擦写例程复制到 AXI SRAM。当前链接脚本把 .RamFunc 从 .data 分离，用独立的只读可执行 LOAD 段和连续的启动拷贝。EflsBoardTest 的 .RamFunc 为 0x24000010 起的 264 B，装载位置 0x080027D0。链接断言核对装载与运行偏移，打包检查所有 ELF 的 LOAD 权限。运行期 RAM 写保护仍取决于 MPU 配置。
 
 接口用于启动后从线程上下文同步调用。Read、BlankCheck 和 Compare 支持区内零长度请求。Read 拒绝将片内用户 Flash 作为非空目标，Read、Compare 和 Write 拒绝回绕的缓冲区地址。调用者负责提供有效的可读或可写缓冲区。擦写期间屏蔽可屏蔽中断。当前擦写要求 D-Cache 关闭。多块写入可能在部分完成后返回错误。每次擦除或 16 字节编程用 DWT 计时，轮询预算为 3 秒。计数器不可用时在发起操作前返回 `EFLS_TIMEBASE_UNAVAILABLE`。超时时若控制器仍忙，保留操作位，等后续调用确认空闲后清理迟到的状态标志并上锁。超时是 RAM 中的轮询预算，若硬件仍忙，返回到同 Bank 的代码时仍可能等待取指。600 MHz 档的擦写回归见 [验证报告](clock-600mhz-report.md)。读取接口按普通内存映射读取，Flash ECC 的异常处理仍遵循芯片机制。 [DS14359](https://www.st.com/resource/en/datasheet/stm32h7s3l8.pdf) · [RM0477](https://www.st.com/resource/en/reference_manual/rm0477-stm32h7rx7sx-armbased-32bit-mcus-stmicroelectronics.pdf) · [ST 器件头文件](https://github.com/STMicroelectronics/cmsis-device-h7rs/blob/main/Include/stm32h7s3xx.h)
 

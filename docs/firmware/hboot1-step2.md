@@ -1,5 +1,7 @@
 # Hboot1 实现第 2 步：板载 NOR 间接访问
 
+本文保留历史验证。当前外存调用前缀为 Cdd_Nor_，测试预设保留 FlsBoardTest。新 Fls 操作片内数据扇区，见[迁移说明](../drivers/manual.md#存储迁移)。
+
 ## 实现
 
 - `Mcu` 打开 XSPI2、XSPIM 和 IO Port 2 电源域，内核时钟选择 HCLK。600 MHz CPU 档下 HCLK 为 300 MHz，XSPI 以 19 分频运行，实际约 15.79 MHz。低速单线 STR 是这一阶段的工作配置。

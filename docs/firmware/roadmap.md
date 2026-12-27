@@ -1,5 +1,7 @@
 # 外设与存储开发路线图
 
+2026-12-19 更新见[驱动包实板报告](../drivers/validation.md)。第 4、5 阶段中的基础驱动、内部回环和 PHY 识别已实现。外部收发、USB 和环境验证仍待开展。下方保留初始里程碑。
+
 [开发笔记](../README.md) · [板级接线](../board/peripherals-io.md) · [内存与存储](memory-storage.md)
 
 USART3 调试串口已上板验证。启动架构优先完成 XSPI/Fls、Hboot1 和单槽 XIP，再按应用需要接入通信 I/O。分区、启动交接和 A/B 升级的详细验收见 [Hboot1 与 App 启动方案](hboot1-app.md)。逐步提交和代码布局见 [实施计划](hboot1-implementation.md)。

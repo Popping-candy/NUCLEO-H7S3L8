@@ -2,6 +2,10 @@
 
 [返回首页](../../README.md) · [板卡硬件](../board/hardware.md) · [VS Code 指南](../toolchain/stm32cubeide-vscode-zh.md)
 
+## 异常取证
+
+当前固件为四类处理器故障提供独立入口。使用 [Cdd_Fault](../drivers/design.md#链接分段和故障现场) 读取最近一次可恢复的异常记录。异常触发、复位与 GDB 验收步骤见[专项测试](../drivers/manual.md#故障和-det-专项)。探针 attach 后若现场停在 Cdd_Fault_Stop，先读取记录再复位。断电可能丢失记录。
+
 ## 第一次上板
 
 当前工程已验证命令行烧录、调试、PLL1 和三灯流水。[USART3 VCP](uart.md) 已通过启动输出和回显验证。脱离调试器的断电冷启动待验证。先看[工程文件与构建方式](project-layout.md)。

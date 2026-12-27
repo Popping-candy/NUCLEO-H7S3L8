@@ -48,7 +48,7 @@ tests/
 - **CMake 按镜像选入口和链接脚本。** 增加 `Hboot1`、`AppA` 预设，A/B 阶段再加 `AppB`。各预设使用独立构建目录，产生各自的 ELF、MAP 和必要的烧录文件。迁移期间保留 `Debug`、`Release`、`EflsBoardTest` 的用法。当前编译和链接配置中绑定了固定目标、链接脚本和 MAP 路径，先把目标名、入口、链接脚本和 MAP 路径设为每镜像参数，再共用 Cortex-M7 编译设置。
 - **分区只维护一份。** 在工程内维护一份分区定义，供 CMake 生成 C 常量与链接参数，打包工具使用同一份输入。Hboot1 链接上限为 56 KiB，测试镜像的烧录范围按用途单独检查。App 槽头保留 4 KiB，`AppXip.ld.in` 由 A/B 槽基址生成 `0x70001000` 与 `0x70801000` 的向量地址。通过链接断言约束向量对齐、片内 RAM 区域和装载范围。
 - **区分装载地址和运行地址。** App 的 `.data` 在片内 RAM 运行，初值存放在 NOR。打包读取 ELF 的装载地址并包含这段初值，检查载荷起点、终点和空洞，避免把 SRAM 运行地址拼入烧录文件。烧录文件的目标地址是槽基址，调试 ELF 的 App 向量地址是槽基址加 `0x1000`。
-- **复用启动汇编，按目标审查 SystemInit。** 当前 `SystemInit()` 只设置 VTOR、FPU 与屏障，可先复用。`Mcu_Init()` 已能从实时 RCC 更新 `SystemCoreClock`，App 入口可沿用。Hboot1 调用 `Mcu_InitClock()`、`Mcu_DistributePllClock()`，App 沿用它留下的 PLL、XSPI 与映射。App 栈和堆各有链接边界，预留给 BootInfo 的地址须在双方启动清零范围之外。 [当前启动源码](../../Src/startup_stm32h7sxx.S) · [Mcu 驱动](../../Drivers/Mcu/drv/Mcu_Drv.c) · [ST 时钟交接说明](https://www.st.com/resource/en/user_manual/um3294-getting-started-with-stm32cubeh7rs-for-stm32h7sx7rx-mcus-stmicroelectronics.pdf)
+- **复用启动汇编，按目标审查 SystemInit。** 当前 `SystemInit()` 只设置 VTOR、FPU 与屏障，可先复用。`Mcu_Init()` 已能从实时 RCC 更新 `SystemCoreClock`，App 入口可沿用。Hboot1 调用 `Mcu_ApplyClock()` 完成有界锁定等待及分配，App 沿用它留下的 PLL、XSPI 与映射。App 栈和堆各有链接边界，预留给 BootInfo 的地址须在双方启动清零范围之外。 [当前启动源码](../../Src/startup_stm32h7sxx.S) · [Mcu 驱动](../../Drivers/Mcu/drv/Mcu_Drv.c) · [ST 时钟交接说明](https://www.st.com/resource/en/user_manual/um3294-getting-started-with-stm32cubeh7rs-for-stm32h7sx7rx-mcus-stmicroelectronics.pdf)
 - **Efls 保持片内数据语义。** 首版 App A 无需链接 Efls。日后 App 要用 Efls 时，独立定义片内用户 Flash 与 Efls 的地址符号，保持驱动按片内地址判界，同时验证 RAM 擦写例程和 Cache 约束。 [现有 Efls 实现](../../Drivers/Efls/drv/Efls_Drv.c)
 
 ### 模块之间的调用关系
