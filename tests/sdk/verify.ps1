@@ -28,6 +28,11 @@ try {
     }
     if ($count -eq 0 -or $files.Count -ne 0) { throw 'Incomplete manifest' }
     "SHA-256 verified for $count files"
+    # Older source archives predate the documentation check.
+    if (Test-Path -LiteralPath 'tests/config/docs.test.cjs') {
+        node --test tests/config/docs.test.cjs
+        if ($LASTEXITCODE) { throw 'Broken SDK documentation link' }
+    }
     $presets = @('Debug','Release','Hboot1','AppA','EflsBoardTest','FlsBoardTest','McalBoardTest','WdgBoardTest')
     $audits = @(Import-Csv -LiteralPath 'build-audit.csv')
     if ($audits.Count -ne $presets.Count) { throw 'Unexpected audit count' }

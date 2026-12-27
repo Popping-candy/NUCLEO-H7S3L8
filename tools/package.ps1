@@ -9,7 +9,7 @@ try {
     $root = Join-Path $repo "build/packages/$stamp"
     $stage = Join-Path $root 'H7Drivers'
     New-Item -ItemType Directory -Path $stage | Out-Null
-    node --test tests/boot/pack.test.cjs tests/config/profile.test.cjs tests/config/ecuc.test.cjs tests/config/trace.test.cjs tests/sdk/memmap.test.cjs tests/config/stack.test.cjs tests/sdk/evidence.test.cjs
+    node --test tests/config/docs.test.cjs tests/boot/pack.test.cjs tests/config/profile.test.cjs tests/config/ecuc.test.cjs tests/config/trace.test.cjs tests/sdk/memmap.test.cjs tests/config/stack.test.cjs tests/sdk/evidence.test.cjs
     if ($LASTEXITCODE) { throw 'Host tests failed' }
     $baseline = Get-Content docs/drivers/baseline.json -Raw | ConvertFrom-Json -AsHashtable
     $audit = @()

@@ -1,6 +1,6 @@
 # 固件测试
 
-[驱动回归与上板步骤](../docs/drivers/manual.md#上板和恢复) · [最新实测结果](../docs/drivers/validation.md)。主机测试执行 node --test tests/boot/pack.test.cjs tests/config/profile.test.cjs。构建八个预设并打包执行 tools/package.ps1。
+[驱动回归与上板步骤](../docs/drivers/manual.md#上板和恢复) · [最新实测结果](../docs/drivers/validation.md)。执行 `node --test tests/config/docs.test.cjs` 检查仓库内的文档路径与标题链接。运行 `./tools/package.ps1` 完成主机测试、八个预设的构建及打包。解压复核命令见[手册](../docs/drivers/manual.md#快速开始)。
 
 ## Efls 片内 Flash 实板回归
 
@@ -34,8 +34,8 @@ $probe = Read-Host '输入 NUCLEO-H7S3L8 对应的 ST-LINK SN'
 
 ## Cdd_Nor 外置 NOR 实板回归
 
-兼容原有 FlsBoardTest 预设，入口为 [tests/nor/board.c](nor/board.c)。它测试外置 Cdd_Nor。片内 Fls、Mem 测试在 [EflsBoardTest](efls/board.c)。外置 NOR 专项默认仅构建。测试在两个 GDB 检查点分别判定只读和擦写结果。先比较备份样本，再放行已核对的实验扇区。 [第 2 步实测与复现](../docs/firmware/hboot1-step2.md)
+兼容原有 FlsBoardTest 预设，入口为 [tests/nor/board.c](nor/board.c)。它测试外置 Cdd_Nor。片内 Fls、Mem 测试在 [EflsBoardTest](efls/board.c)。外置 NOR 专项默认仅构建。测试在两个 GDB 检查点分别判定只读和擦写结果。先比较备份样本，再放行已核对的实验扇区。 [第 2 步实测与复现](../docs/history/hboot1-step2.md)
 
 ## App A 镜像主机测试
 
-在项目根目录执行 `node --test tests/boot/pack.test.cjs`。测试检查打包端的 CRC、ELF 装载地址与头字段、越界、非法栈和非法复位向量。 [第 3 步构建与实板记录](../docs/firmware/hboot1-step3.md)
+在项目根目录执行 `node --test tests/boot/pack.test.cjs`。测试检查打包端的 CRC、ELF 装载地址与头字段、越界、非法栈和非法复位向量。 [第 3 步构建与实板记录](../docs/history/hboot1-step3.md)
