@@ -1,0 +1,28 @@
+{
+  "board": "MB1737-H7S3L8-B02",
+  "clock": "PLL1_600MHZ",
+  "consoleBaud": 115200,
+  "tickUs": 1000,
+  "buttonDebounceMs": 20,
+  "ledStepMs": 1000,
+  "pwm": { "periodUs": 1000, "duty": 0 },
+  "watchdog": { "fastMs": 100, "slowMs": 500, "initialTimeoutMs": 1000 },
+  "spi": { "mode": 0, "dividerCode": 5, "fillByte": 255 },
+  "adc": { "triggerPeriodUs": 0 },
+  "pins": {
+    "LD1": "PD10",
+    "LD2": "PD13",
+    "LD3": "PB7",
+    "B2": "PC13",
+    "TX": "PD8",
+    "RX": "PD9",
+    "SCL": "PB8",
+    "SDA": "PB9",
+    "MDC": "PG6",
+    "MDIO": "PA2",
+    "SCK": "PA5",
+    "MISO": "PA6",
+    "MOSI": "PB5",
+    "CS": "PD14"
+  }
+}

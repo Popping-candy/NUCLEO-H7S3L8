@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "H7Drivers MB1737 B02 configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "board",
+    "clock",
+    "consoleBaud",
+    "tickUs",
+    "buttonDebounceMs",
+    "ledStepMs",
+    "pwm",
+    "watchdog",
+    "spi",
+    "adc",
+    "pins"
+  ],
+  "properties": {
+    "board": {
+      "const": "MB1737-H7S3L8-B02"
+    },
+    "clock": {
+      "enum": [
+        "HSI",
+        "PLL1_192MHZ",
+        "PLL1_600MHZ"
+      ]
+    },
+    "consoleBaud": {
+      "type": "integer",
+      "minimum": 1200,
+      "maximum": 1000000
+    },
+    "tickUs": {
+      "const": 1000
+    },
+    "buttonDebounceMs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "ledStepMs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60000
+    },
+    "pwm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "periodUs",
+        "duty"
+      ],
+      "properties": {
+        "periodUs": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 65535
+        },
+        "duty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32768
+        }
+      }
+    },
+    "watchdog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fastMs",
+        "slowMs",
+        "initialTimeoutMs"
+      ],
+      "properties": {
+        "fastMs": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 4095
+        },
+        "slowMs": {
+          "type": "integer",
+          "minimum": 21,
+          "maximum": 4096
+        },
+        "initialTimeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "description": "The generator also requires fastMs < slowMs."
+    },
+    "spi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "dividerCode",
+        "fillByte"
+      ],
+      "properties": {
+        "mode": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "dividerCode": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "fillByte": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      }
+    },
+    "adc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "triggerPeriodUs"
+      ],
+      "properties": {
+        "triggerPeriodUs": {
+          "anyOf": [
+            {
+              "const": 0
+            },
+            {
+              "type": "integer",
+              "minimum": 200,
+              "maximum": 65535
+            }
+          ]
+        }
+      }
+    },
+    "pins": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "LD1",
+        "LD2",
+        "LD3",
+        "B2",
+        "TX",
+        "RX",
+        "SCL",
+        "SDA",
+        "MDC",
+        "MDIO",
+        "SCK",
+        "MISO",
+        "MOSI",
+        "CS"
+      ],
+      "properties": {
+        "LD1": {
+          "const": "PD10"
+        },
+        "LD2": {
+          "const": "PD13"
+        },
+        "LD3": {
+          "const": "PB7"
+        },
+        "B2": {
+          "const": "PC13"
+        },
+        "TX": {
+          "const": "PD8"
+        },
+        "RX": {
+          "const": "PD9"
+        },
+        "SCL": {
+          "const": "PB8"
+        },
+        "SDA": {
+          "const": "PB9"
+        },
+        "MDC": {
+          "const": "PG6"
+        },
+        "MDIO": {
+          "const": "PA2"
+        },
+        "SCK": {
+          "const": "PA5"
+        },
+        "MISO": {
+          "const": "PA6"
+        },
+        "MOSI": {
+          "const": "PB5"
+        },
+        "CS": {
+          "const": "PD14"
+        }
+      }
+    }
+  }
+}
