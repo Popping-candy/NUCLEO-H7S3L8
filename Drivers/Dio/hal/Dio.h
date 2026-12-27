@@ -4,7 +4,7 @@
 #include "Gpio_Pins.h"
 
 #define DIO_MODULE_ID         120U
-#define DIO_DEV_ERROR_DETECT  STD_OFF
+#define DIO_DEV_ERROR_DETECT  STD_ON
 #define DIO_VERSION_INFO_API  STD_ON
 #define DIO_FLIP_CHANNEL_API  STD_ON
 
@@ -41,8 +41,9 @@ typedef struct {
 extern const Dio_ChannelGroupType Dio_Ld1Group;
 #define DioConf_DioChannelGroup_LD1 (&Dio_Ld1Group)
 
-/* 通道可使用任一 GPIO_PIN_Pxx。未配置或时钟关闭时读零，写操作忽略。 */
+/* 通道以 Port 配置为准。未配置或时钟关闭时读零，写操作忽略。 */
 Dio_LevelType Dio_ReadChannel(Dio_ChannelType ChannelId);
+/* 输入通道只预装输出锁存器，切换成输出时生效。端口和组写入跳过输入。 */
 void Dio_WriteChannel(Dio_ChannelType ChannelId, Dio_LevelType Level);
 Dio_PortLevelType Dio_ReadPort(Dio_PortType PortId);
 void Dio_WritePort(Dio_PortType PortId, Dio_PortLevelType Level);

@@ -247,13 +247,14 @@ Mcu_ClockResultType Mcu_DrvInitClock(Mcu_ClockType profile)
                   (pll->n - 1U) | ((pll->p - 1U) << MCU_PLL1_DIVP_SHIFT));
     pllOwned = true;
     MCU_RCC_CR |= MCU_PLL1ON;
-    if (!Mcu_RegWait(&MCU_RCC_CR, MCU_PLL1RDY, MCU_PLL1RDY)) {
-        return Mcu_ClockFailure(MCU_CLOCK_PLL_LOCK_TIMEOUT);
-    }
-
-    /* 到这里 PLL 已锁定，但 CPU 仍取 HSI。分配接口负责最后的切换。 */
+    /* SWS_Mcu_00138: return on HSI without polling for lock. */
     preparedPll = pll;
     return MCU_CLOCK_OK;
+}
+
+void Mcu_DrvPllTimeout(void)
+{
+    (void)Mcu_ClockFailure(MCU_CLOCK_PLL_LOCK_TIMEOUT);
 }
 
 Mcu_PllStatusType Mcu_DrvPllStatus(void)
@@ -270,7 +271,7 @@ Mcu_ClockResultType Mcu_DrvDistributePllClock(void)
         return MCU_CLOCK_PLL_NOT_PREPARED;
     }
     if (Mcu_DrvPllStatus() != MCU_PLL_LOCKED) {
-        return Mcu_ClockFailure(MCU_CLOCK_PLL_LOCK_TIMEOUT);
+        return MCU_CLOCK_PLL_LOCK_TIMEOUT;
     }
 
     /* 先调整 Flash 等待周期及总线分频，再让 CPU 使用较高频率。 */

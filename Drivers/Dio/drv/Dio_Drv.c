@@ -59,7 +59,13 @@ void Dio_DrvWriteChannel(Dio_ChannelType channel, Dio_LevelType level)
 {
     if (Gpio_PinExists(channel) && (level == STD_LOW || level == STD_HIGH)) {
         const uint16 bit = Gpio_PinBit(channel);
-        Dio_DrvWritePort(Gpio_PinPort(channel), level == STD_HIGH ? bit : 0U, bit);
+        const uint8 port = Gpio_PinPort(channel);
+        const uint32 lock = Gpio_RegLock();
+        /* SWS_Dio_00109: preload ODR even for an input, without changing MODER. */
+        if ((Port_DrvConfiguredPins(port) & bit) != 0U && Gpio_RegClockEnabled(port)) {
+            Gpio_RegWriteOutputs(port, bit, level == STD_HIGH ? bit : 0U);
+        }
+        Gpio_RegUnlock(lock);
     }
 }
 

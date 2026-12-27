@@ -30,18 +30,9 @@ static inline Gpio_RegBlock *Gpio_RegBlockAt(uint8 port)
     return (Gpio_RegBlock *)(uintptr_t)(0x58020000UL + 0x400UL * port);
 }
 
-/* 单核 Cortex-M7 临界区。保存并恢复原 PRIMASK，允许在已有临界区中调用。 */
-static inline uint32 Gpio_RegLock(void)
-{
-    uint32 primask;
-    __asm volatile ("mrs %0, primask\n\tcpsid i" : "=r"(primask) : : "memory");
-    return primask;
-}
-
-static inline void Gpio_RegUnlock(uint32 primask)
-{
-    __asm volatile ("msr primask, %0" : : "r"(primask) : "memory");
-}
+#include "SchM.h"
+#define Gpio_RegLock SchM_Enter
+#define Gpio_RegUnlock SchM_Exit
 
 static inline bool Gpio_RegClockEnabled(uint8 port)
 {

@@ -19,8 +19,9 @@ typedef enum {
 } Mcu_ClockSourceType;
 
 typedef enum {
+    MCU_PLL_LOCKED,
     MCU_PLL_UNLOCKED,
-    MCU_PLL_LOCKED
+    MCU_PLL_STATUS_UNDEFINED
 } Mcu_PllStatusType;
 
 typedef enum {
@@ -54,15 +55,45 @@ typedef struct {
 } Mcu_ClockInfoType;
 
 /* 启动阶段串行调用。先 Mcu_Init，再选时钟方案，PLL 档最后执行分配。 */
-void Mcu_Init(void);
-Mcu_ClockResultType Mcu_InitClock(Mcu_ClockType profile);
+#define MCU_MODULE_ID 101U
+#define MCU_RAW_RESET_UNDEFINED UINT32_MAX
+#define MCU_PLL_POLL_LIMIT 1000000U
+typedef uint32 Mcu_RawResetType;
+typedef enum {
+    MCU_POWER_ON_RESET, MCU_WATCHDOG_RESET, MCU_SW_RESET, MCU_RESET_UNDEFINED,
+    MCU_EXTERNAL_RESET, MCU_BROWN_OUT_RESET
+} Mcu_ResetType;
+Mcu_ResetType Mcu_GetResetReason(void);
+void Mcu_PerformReset(void);
+typedef enum { MCU_MODE_RUN, MCU_MODE_SLEEP } Mcu_ModeType;
+/* Privileged thread, PRIMASK=1, BASEPRI=FAULTMASK=0. Arm a wake IRQ first. */
+void Mcu_SetMode(Mcu_ModeType mode);
+#define MCU_RAM_SECTIONS 2U
+#define MCU_RAM_WORDS 64U
+#define McuConf_McuRamSection_Transfer 0U
+#define McuConf_McuRamSection_Scratch 1U
+typedef uint8 Mcu_RamSectionType;
+typedef struct {
+    uint32 clockMask;
+    uint8 ramDefault[MCU_RAM_SECTIONS];
+} Mcu_ConfigType;
+/* Application-owned AXI SRAM. Startup clears both. No caller-supplied addresses. */
+extern volatile uint32 Mcu_Ram[MCU_RAM_SECTIONS][MCU_RAM_WORDS];
+Std_ReturnType Mcu_InitRamSection(Mcu_RamSectionType section);
+extern const Mcu_ConfigType Mcu_Config;
+void Mcu_Init(const Mcu_ConfigType *config);
+void Mcu_GetVersionInfo(Std_VersionInfoType *info);
+uint32 Mcu_GetTimerClockHz(void);
+Std_ReturnType Mcu_InitClock(Mcu_ClockType profile);
+/* 启动扩展。pollLimit 是 PLL 锁定状态的最大读取次数，传 0 可验证超时回退。 */
+Std_ReturnType Mcu_ApplyClock(Mcu_ClockType profile, uint32 pollLimit);
 Mcu_PllStatusType Mcu_GetPllStatus(void);
-Mcu_ClockResultType Mcu_DistributePllClock(void);
+Std_ReturnType Mcu_DistributePllClock(void);
 
 /* 按当前寄存器配置计算标称频率，单位 Hz。 */
 Mcu_ClockInfoType Mcu_GetClockInfo(void);
 /* RCC_RSR 的原始标志位，可以同时有多个置位。 */
-uint32 Mcu_GetResetRawValue(void);
+Mcu_RawResetType Mcu_GetResetRawValue(void);
 /* 保留原始失败阶段，另行报告 HSI 回退是否完成。 */
 Mcu_ClockResultType Mcu_GetLastClockError(void);
 Mcu_ClockResultType Mcu_GetFallbackResult(void);

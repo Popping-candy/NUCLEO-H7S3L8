@@ -5,9 +5,9 @@
 #include "Gpio_Pins.h"
 
 #define PORT_MODULE_ID             124U
-#define PORT_SET_PIN_DIRECTION_API STD_OFF
+#define PORT_SET_PIN_DIRECTION_API STD_ON
 #define PORT_SET_PIN_MODE_API       STD_OFF
-#define PORT_DEV_ERROR_DETECT       STD_OFF
+#define PORT_DEV_ERROR_DETECT       STD_ON
 #define PORT_VERSION_INFO_API       STD_ON
 
 typedef uint16 Port_PinType;
@@ -36,6 +36,7 @@ typedef struct {
     Port_PinDirectionType direction;
     Port_PinPullType pull;
     uint8 initialLevel; /* 输出初值，输入忽略。填 STD_LOW 或 STD_HIGH。 */
+    boolean directionChangeable;
 } Port_PinConfigType;
 
 typedef struct Port_ConfigTag {
@@ -63,10 +64,14 @@ typedef struct {
     Port_PinOutputType outputType;
 } Port_AlternatePinConfigType;
 
-/* NULL 使用默认板级配置。传入自定义列表时，成功后该列表成为 Dio 的可访问集合。
+/* 默认板级配置传 &Port_Config。传入自定义列表时，成功后该列表成为 Dio 的可访问集合。
  * 非法引脚、重复引脚或无效参数会拒绝整批配置。调用返回后不保存列表指针。
  */
+extern const Port_ConfigType Port_Config;
+/* 扩展接口，报告相同 Det 错误并返回是否已提交。PA13/14 和已占用引脚不可重配。 */
+bool Port_TryInit(const Port_ConfigType *ConfigPtr);
 void Port_Init(const Port_ConfigType *ConfigPtr);
+void Port_SetPinDirection(Port_PinType pin, Port_PinDirectionType direction);
 void Port_RefreshPortDirection(void);
 void Port_GetVersionInfo(Std_VersionInfoType *versioninfo);
 
