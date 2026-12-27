@@ -28,9 +28,9 @@ $probe = Read-Host '输入 NUCLEO-H7S3L8 对应的 ST-LINK SN'
 .\tests\efls\run-board.ps1 -ProbeSerial $probe
 ```
 
-脚本拒绝固件装载段越过前 56 KiB。通过 SWD 备份片内 64 KiB 后，烧录测试镜像并启动测试。测试固件在第 7 扇区做擦写并恢复原字节，主机脚本按实际 LOAD 覆盖范围恢复完整的相关扇区并比较整片读回的 SHA-256。备份与日志保存在项目已忽略的 `flash-backups/efls-tests/` 下。测试期间保持板卡供电并关闭占用该探针的其他调试会话。
+脚本拒绝固件装载段越过前 56 KiB。默认直接烧录，结束后保留测试镜像。测试固件在第 7 扇区做擦写并恢复原字节。仅追加 `-RestoreFlash` 时，主机脚本才备份片内 64 KiB，按实际 LOAD 覆盖范围恢复完整的相关扇区并比较整片读回的 SHA-256。备份与日志保存在项目已忽略的 `flash-backups/efls-tests/` 下。测试期间保持板卡供电并关闭占用该探针的其他调试会话。
 
-通过时 `failureLine` 为 0、`backupStatus` 和 `restoreStatus` 均为 `EFLS_OK`，并打印整片恢复校验结果。失败时先看 `test.log`、`test.err` 和原始备份 `internal-before.bin`。`failureLine` 指向源码中失败的断言，`actual` 和 `expected` 分别记录实测值和预期值。若整片恢复校验失败，保留原始备份，定位差异扇区后再恢复。 [Efls 接口与实板记录](../docs/firmware/efls.md)
+通过时 `failureLine` 为 0、`backupStatus` 和 `restoreStatus` 均为 `EFLS_OK`。失败时先看 `test.log` 和 `test.err`。只有恢复模式提供 `internal-before.bin` 和整片恢复校验结果。`failureLine` 指向源码中失败的断言，`actual` 和 `expected` 分别记录实测值和预期值。若整片恢复校验失败，保留原始备份，定位差异扇区后再恢复。 [Efls 接口与实板记录](../docs/firmware/efls.md)
 
 ## Cdd_Nor 外置 NOR 实板回归
 

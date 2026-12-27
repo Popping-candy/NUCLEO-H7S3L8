@@ -1,4 +1,5 @@
 param(
+    [switch]$RestoreFlash,
     [Parameter(Mandatory)][ValidatePattern('^[0-9A-Fa-f]+$')][string]$ProbeSerial,
     [Parameter(Mandatory)][ValidatePattern('^COM[0-9]+$')][string]$Port,
     [switch]$GuardTest,
@@ -91,15 +92,22 @@ $target = if ($GuardTest) { 'XipGuard' } else { 'AppA' }
 $app = [IO.File]::ReadAllBytes((Join-Path $repo "build/$target/AppA.slot.bin"))
 if ($app.Length -le 4096 -or $app.Length -gt 65536) { throw 'Invalid App size' }
 [IO.File]::WriteAllBytes("$dir/slot.bin",$app)
-Read-Region 'before' $false
-if ((Get-Content "$dir/before.log" -Raw) -notmatch 'Device ID\s*:\s*0x485\b') { throw 'Unexpected MCU' }
-Read-Region 'external' $true
-$int = [IO.File]::ReadAllBytes("$dir/before.bin")
-$ext = [IO.File]::ReadAllBytes("$dir/external.bin")
-[IO.File]::WriteAllBytes("$dir/restore-int.bin",[byte[]]$int[0..16383])
-[IO.File]::WriteAllBytes("$dir/restore-ext.bin",[byte[]]$ext[0..65535])
-$app.CopyTo($ext,0)
-[IO.File]::WriteAllBytes("$dir/app.bin",[byte[]]$ext[0..65535])
+if ($RestoreFlash) {
+    Read-Region 'before' $false
+    if ((Get-Content "$dir/before.log" -Raw) -notmatch 'Device ID\s*:\s*0x485\b') { throw 'Unexpected MCU' }
+    Read-Region 'external' $true
+    $int = [IO.File]::ReadAllBytes("$dir/before.bin")
+    $ext = [IO.File]::ReadAllBytes("$dir/external.bin")
+    [IO.File]::WriteAllBytes("$dir/restore-int.bin",[byte[]]$int[0..16383])
+    [IO.File]::WriteAllBytes("$dir/restore-ext.bin",[byte[]]$ext[0..65535])
+    $app.CopyTo($ext,0)
+    [IO.File]::WriteAllBytes("$dir/app.bin",[byte[]]$ext[0..65535])
+} else {
+    $identity = & $cube @conn -rst
+    if ($LASTEXITCODE -or ($identity -join ' ') -notmatch 'Device ID\s*:\s*0x485\b') { throw 'Unexpected MCU' }
+    $identity | Set-Content "$dir/target.log"
+    Write-Warning 'Direct programming: the previous firmware will not be restored.'
+}
 $serial = [IO.Ports.SerialPort]::new($Port,115200,'None',8,'One')
 $serial.ReadTimeout = 2000
 $serial.WriteTimeout = 2000
@@ -109,8 +117,23 @@ try {
     $serial.DiscardInBuffer()
     Write-Region 'release' $false
     Test-Echo $false
-    $externalTouched = $true
-    Write-Region 'app' $true
+    if ($RestoreFlash) {
+        $externalTouched = $true
+        Write-Region 'app' $true
+    } else {
+        # Merge only the affected erase block and discard the transient buffer.
+        try {
+            $read = & $cube @conn -el $loader -u 0x70000000 65536 "$dir/app.bin" -rst
+            if ($LASTEXITCODE -or ($read -join ' ') -notmatch 'Data read successfully' -or
+                (Get-Item "$dir/app.bin").Length -ne 65536) { throw 'NOR block read failed' }
+            $block = [IO.File]::ReadAllBytes("$dir/app.bin")
+            $app.CopyTo($block,0)
+            [IO.File]::WriteAllBytes("$dir/app.bin",$block)
+            Write-Region 'app' $true
+        } finally {
+            if (Test-Path -LiteralPath "$dir/app.bin") { Remove-Item -LiteralPath "$dir/app.bin" }
+        }
+    }
     Start-Sleep -Milliseconds 300
     $serial.DiscardInBuffer()
     Write-Region 'boot' $false
@@ -125,15 +148,21 @@ try {
         }
         'NOR first 128 KiB restored'
     }
-    Write-Region 'restore-int' $false
-    Read-Region 'after' $false
-    if ((Get-FileHash "$dir/before.bin").Hash -ne (Get-FileHash "$dir/after.bin").Hash) {
-        throw 'Internal restore mismatch. Retain the backup.'
+    if ($RestoreFlash) {
+        Write-Region 'restore-int' $false
+        Read-Region 'after' $false
+        if ((Get-FileHash "$dir/before.bin").Hash -ne (Get-FileHash "$dir/after.bin").Hash) {
+            throw 'Internal restore mismatch. Retain the backup.'
+        }
+        'Internal 64 KiB restored'
     }
-    'Internal 64 KiB restored'
 }
-[ordered]@{ suite=$target; original=(Get-FileHash "$dir/before.bin").Hash
-    external=(Get-FileHash "$dir/external.bin").Hash; log=(Get-FileHash "$dir/test.log").Hash
-    release=(Get-FileHash "$dir/release.bin").Hash; boot=(Get-FileHash "$dir/boot.bin").Hash
-    slot=(Get-FileHash "$dir/slot.bin").Hash
-} | ConvertTo-Json | Set-Content "$dir/pass.json" -Encoding utf8
+if ($RestoreFlash) {
+    [ordered]@{ suite=$target; original=(Get-FileHash "$dir/before.bin").Hash
+        external=(Get-FileHash "$dir/external.bin").Hash; log=(Get-FileHash "$dir/test.log").Hash
+        release=(Get-FileHash "$dir/release.bin").Hash; boot=(Get-FileHash "$dir/boot.bin").Hash
+        slot=(Get-FileHash "$dir/slot.bin").Hash
+    } | ConvertTo-Json | Set-Content "$dir/pass.json" -Encoding utf8
+} else {
+    "PASS $target (Hboot1 and slot A retained)"
+}

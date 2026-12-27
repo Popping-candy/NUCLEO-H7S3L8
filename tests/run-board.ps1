@@ -1,4 +1,5 @@
 param(
+    [switch]$RestoreFlash,
     [Parameter(Mandatory)]
     [ValidateSet('efls','mcal','wdg','det','fault')]
     [string]$Suite,
@@ -93,12 +94,19 @@ function Write-Firmware([string]$File) {
     }
 }
 
-Read-Flash $before
-if ((Get-Content "$before.log" -Raw) -notmatch 'Device ID\s*:\s*0x485\b') { throw 'Unexpected MCU' }
-$bytes = [IO.File]::ReadAllBytes($before)
-$size = [int]([Math]::Ceiling($endOffset / 8192.0) * 8192)
-[IO.File]::WriteAllBytes($recovery, [byte[]]$bytes[0..($size - 1)])
-$expectedHash = (Get-FileHash -LiteralPath $before).Hash
+if ($RestoreFlash) {
+    Read-Flash $before
+    if ((Get-Content "$before.log" -Raw) -notmatch 'Device ID\s*:\s*0x485\b') { throw 'Unexpected MCU' }
+    $bytes = [IO.File]::ReadAllBytes($before)
+    $size = [int]([Math]::Ceiling($endOffset / 8192.0) * 8192)
+    [IO.File]::WriteAllBytes($recovery, [byte[]]$bytes[0..($size - 1)])
+    $expectedHash = (Get-FileHash -LiteralPath $before).Hash
+} else {
+    $identity = & $programmer -c @target mode=HOTPLUG
+    if ($LASTEXITCODE -or ($identity -join ' ') -notmatch 'Device ID\s*:\s*0x485\b') { throw 'Unexpected MCU' }
+    $identity | Set-Content "$artifacts/target.log"
+    Write-Warning 'Direct programming: the previous firmware will not be restored.'
+}
 $passed = $false
 
 try {
@@ -167,15 +175,19 @@ try {
     }
     $passed = $true
 } finally {
-    Write-Firmware $recovery
-    Read-Flash $after
-    if ((Get-FileHash -LiteralPath $after).Hash -cne $expectedHash) {
-        throw "The original Flash content differs after the test. Keep the backup at $before."
-    }
-    "Original internal Flash restored and verified. SHA-256: $expectedHash"
-    if ($passed) {
-        [ordered]@{ suite=$Suite; image=(Get-FileHash "$artifacts/test.bin").Hash
-            original=$expectedHash; log=(Get-FileHash "$artifacts/test.log").Hash
-        } | ConvertTo-Json | Set-Content "$artifacts/pass.json" -Encoding utf8
+    if ($RestoreFlash) {
+        Write-Firmware $recovery
+        Read-Flash $after
+        if ((Get-FileHash -LiteralPath $after).Hash -cne $expectedHash) {
+            throw "The original Flash content differs after the test. Keep the backup at $before."
+        }
+        "Original internal Flash restored and verified. SHA-256: $expectedHash"
+        if ($passed) {
+            [ordered]@{ suite=$Suite; image=(Get-FileHash "$artifacts/test.bin").Hash
+                original=$expectedHash; log=(Get-FileHash "$artifacts/test.log").Hash
+            } | ConvertTo-Json | Set-Content "$artifacts/pass.json" -Encoding utf8
+        }
+    } elseif ($passed) {
+        "PASS $Suite (test firmware retained)"
     }
 }

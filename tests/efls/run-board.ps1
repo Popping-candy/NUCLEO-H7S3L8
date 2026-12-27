@@ -1,4 +1,5 @@
 param(
+    [switch]$RestoreFlash,
     [Parameter(Mandatory)]
     [ValidatePattern('^[0-9A-Fa-f]+$')]
     [string]$ProbeSerial,

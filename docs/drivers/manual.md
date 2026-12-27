@@ -233,11 +233,13 @@ $port = 'COM7'
 .\tests\boot\run-vcp.ps1 -ProbeSerial $sn -Port $port
 ```
 
-前 3 项按 ELF 的 LOAD 段检查范围，备份 64 KiB，按 8 KiB 向上取整恢复固件，核对整片哈希。最后一项还临时覆盖 NOR 首个 64 KiB 块并核对前 128 KiB。**测试期间不要断电**。主机脚本的 finally 不能保证断电或硬件故障后的恢复。失败时停止后续写入，保留 `flash-backups/` 对应时间目录，用同一探针重新读取并比较，按差异恢复受影响扇区。Efls 用例如果在目标恢复前异常退出，主机只恢复固件扇区，第 7 扇区应从该次 `internal-before.bin` 偏移 `0xE000` 恢复。外存使用匹配的 `MX25UW25645G_NUCLEO-H7S3L8.stldr`，先恢复外存再恢复启动器。
+**默认直接写入，测试结束或失败后均不回刷旧固件。** 脚本核对板卡、芯片和镜像范围并验证下载。片内测试保留测试程序，复位后可能等待 GDB、停机或触发看门狗。Efls 固件内部仍验证第 7 扇区的数据恢复。串口测试保留 Hboot1 和所选 App A，写入前临时合并 NOR 首块以保留槽尾，结束后删除临时块。需要运行普通应用时，最后烧录 Release 或普通 Hboot1 与 App A。
+
+仅需复现历史恢复验收时，为各上板命令追加 `-RestoreFlash`。该模式下前 3 项按 ELF 的 LOAD 段检查范围，备份 64 KiB，按 8 KiB 向上取整恢复固件，核对整片哈希。最后一项还临时覆盖 NOR 首个 64 KiB 块并核对前 128 KiB。**测试期间不要断电**。主机脚本的 finally 不能保证断电或硬件故障后的恢复。失败时停止后续写入，保留 `flash-backups/` 对应时间目录，用同一探针重新读取并比较，按差异恢复受影响扇区。Efls 用例如果在目标恢复前异常退出，主机只恢复固件扇区，第 7 扇区应从该次 `internal-before.bin` 偏移 `0xE000` 恢复。外存使用匹配的 `MX25UW25645G_NUCLEO-H7S3L8.stldr`，先恢复外存再恢复启动器。
 
 ### 故障和 Det 专项
 
-以下两个固件均为独立片内测试。按上一节设置探针变量，依次运行。第一项在收到 GDB 启动标志后主动执行未定义指令，触发 HardFault，并在提交记录后执行一次软件复位。第二项在版本空指针错误后停机。脚本检查现场再恢复原固件。不要将这两个测试镜像用于应用部署。
+以下两个固件均为独立片内测试。按上一节设置探针变量，依次运行。第一项在收到 GDB 启动标志后主动执行未定义指令，触发 HardFault，并在提交记录后执行一次软件复位。第二项在版本空指针错误后停机。脚本检查现场后断开 GDB。不要将这两个测试镜像用于应用部署。
 
 ```powershell
 cmake --preset Release -B build/FaultBoardTest -DFAULT_BOARD_TEST=ON
@@ -252,7 +254,7 @@ cmake --build build/DetBoardTest
 
 ### XIP 保护专项
 
-另建含负例的 App A。沿用上面的串口和探针变量，先构建 Release 和 Hboot1。此项也会临时写入外存并恢复，日志应有 `XIP guard OK`。不要将专项测试镜像部署为应用。
+另建含负例的 App A。沿用上面的串口和探针变量，先构建 Release 和 Hboot1。此项也会写入外存，默认留下专项镜像，日志应有 `XIP guard OK`。不要将专项测试镜像部署为应用。
 
 ```powershell
 cmake --preset AppA -B build/XipGuard -DXIP_GUARD_TEST=ON
@@ -260,11 +262,11 @@ cmake --build build/XipGuard
 .\tests\boot\run-vcp.ps1 -ProbeSerial $sn -Port $port -GuardTest
 ```
 
-永久部署时按 [ST-LINK 操作](../toolchain/stlink-gdb-cli.md) 核对当前 ELF 范围并备份。片内演示只刷 Release。双镜像先按[槽 A 流程](../firmware/hboot1-step3.md) 合并保留首块尾部、写入并验证 App A，再刷 Hboot1。不要把 VCP 验收脚本作为永久安装程序。
+永久部署时按 [ST-LINK 操作](../toolchain/stlink-gdb-cli.md) 核对当前 ELF 范围。片内演示只刷 Release。双镜像先按[槽 A 流程](../firmware/hboot1-step3.md) 合并保留首块尾部、写入并验证 App A，再刷 Hboot1。不要把 VCP 验收脚本作为永久安装程序。
 
 ### 从实测生成候选基线
 
-每次运行将连接信息、目标字节和日志留在本机 flash-backups。片内测试使用快照 test.elf，校验、测试和恢复全部成功才生成 pass.json。外存保留 slot.bin 和实际合成块。只在同一板、同一备份内容、同一批构建的七个成功目录间汇总。示例中的时间戳来自本次实测，重新验收时换成本地目录名。
+以下流程仅适用于七项命令均带 `-RestoreFlash` 的恢复验收。直接烧录不生成恢复凭证，不能更新此基线。每次恢复验收将连接信息、目标字节和日志留在本机 flash-backups。片内测试使用快照 test.elf，校验、测试和恢复全部成功才生成 pass.json。外存保留 slot.bin 和实际合成块。只在同一板、同一备份内容、同一批构建的七个成功目录间汇总。示例中的时间戳来自 2026-12-19 实测，重新验收时换成本地目录名。
 
 ```powershell
 node tools/board-evidence.cjs mcal=20261219-151846-255 efls=20261219-152652-020 wdg=20261219-151900-964 det=20261219-151905-314 fault=20261219-151910-701 app=20261219-151914-172 guard=20261219-151925-462 > build/candidate.json

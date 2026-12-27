@@ -12,7 +12,7 @@
 
 ## 烧录、校验与复位
 
-先核对目标板及 ELF 的装载范围。对每个带数据的 `LOAD` 段，用 `PhysAddr` 和 `FileSiz` 确认实际占用的扇区。当前链接脚本的固件区是 `0x08000000–0x0800DFFF`，第 7 扇区留给 Efls。已验证的 600 MHz Release 镜像只覆盖第 0 扇区，Debug 镜像还覆盖第 1 扇区。需要保留后续扇区的数据时，先按实际镜像核对覆盖范围并备份。 [600 MHz 实板记录](../firmware/clock-600mhz-report.md)
+先核对目标板及 ELF 的装载范围。对每个带数据的 `LOAD` 段，用 `PhysAddr` 和 `FileSiz` 确认实际占用的扇区。当前链接脚本的固件区是 `0x08000000–0x0800DFFF`，第 7 扇区留给 Efls。2026-12-27 复测的 Release 载荷为 10,296 B，覆盖第 0、1 扇区。日常直接下载、校验后复位，保留新镜像。仅恢复专项使用 [手册](../drivers/manual.md#上板和恢复) 中的 `-RestoreFlash`。 [600 MHz 实板记录](../firmware/clock-600mhz-report.md)
 
 用探针列表确认板名，多个探针时在连接参数加 `sn=` 对应序列号。
 
