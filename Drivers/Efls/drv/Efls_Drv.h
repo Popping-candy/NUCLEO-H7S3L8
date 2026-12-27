@@ -3,6 +3,10 @@
 
 #include "Efls.h"
 
+/* Reserve the data sector across all operations in a composite job. */
+bool Efls_DrvAcquire(void);
+void Efls_DrvRelease(void);
+
 Efls_ResultType Efls_DrvRead(uint32 offset, void *destination, uint32 length);
 Efls_ResultType Efls_DrvBlankCheck(uint32 offset, uint32 length);
 Efls_ResultType Efls_DrvCompare(uint32 offset, const void *expected, uint32 length);

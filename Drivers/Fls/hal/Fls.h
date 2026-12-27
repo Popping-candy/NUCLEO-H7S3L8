@@ -1,29 +1,33 @@
 #ifndef FLS_H
 #define FLS_H
-
 #include "Std_Types.h"
-#include "MemoryLayout.h"
+#include "MemIf_Types.h"
+#include "SchM_Fls.h"
 
-#define FLS_SIZE BOARD_NOR_SIZE
-#define FLS_PAGE_SIZE 256U
-#define FLS_SECTOR_SIZE 4096U
+#define FLS_MODULE_ID 92U
+#define FLS_TOTAL_SIZE 8192U
+#define FLS_PAGE_SIZE 16U
+#define FLS_READ_NORMAL 128U
+#define FLS_READ_FAST 512U
+#define FLS_WRITE_NORMAL 16U
+#define FLS_WRITE_FAST 64U
+typedef uint32 Fls_AddressType;
+typedef uint32 Fls_LengthType;
+typedef struct {
+    void (*jobEnd)(void);
+    void (*jobError)(void);
+} Fls_ConfigType;
 
-typedef enum {
-    FLS_OK, FLS_INVALID, FLS_NOT_READY, FLS_IO_ERROR, FLS_TIMEOUT,
-    FLS_WRONG_DEVICE, FLS_WRITE_DISABLED, FLS_DEVICE_ERROR
-} Fls_ResultType;
-
-/* 偏移以 NOR 物理起点为零。调用方串行化访问，保持 XSPI2 内核时钟稳定。 */
-Fls_ResultType Fls_Init(void);
-Fls_ResultType Fls_ReadId(uint8 id[3]);
-Fls_ResultType Fls_ReadSfdp(uint32 offset, uint8 *data, uint32 length);
-Fls_ResultType Fls_Read(uint32 offset, uint8 *data, uint32 length);
-/* 只做 1→0 编程，自动分页。成功后的内容校验由调用方读取完成。 */
-Fls_ResultType Fls_Write(uint32 offset, const uint8 *data, uint32 length);
-/* 起点与长度都按 4 KiB 对齐。 */
-Fls_ResultType Fls_Erase(uint32 offset, uint32 length);
-
-/* 建立 CPU 只读映射，后续间接接口停止服务直到 MCU 复位。 */
-Fls_ResultType Fls_EnableMappedRead(void);
-
+/* One foreground owner. Keep buffers valid until the job leaves PENDING. */
+void Fls_Init(const Fls_ConfigType *config);
+Std_ReturnType Fls_Erase(Fls_AddressType address, Fls_LengthType length);
+Std_ReturnType Fls_Write(Fls_AddressType address, const uint8 *source, Fls_LengthType length);
+Std_ReturnType Fls_Read(Fls_AddressType address, uint8 *target, Fls_LengthType length);
+Std_ReturnType Fls_Compare(Fls_AddressType address, const uint8 *source, Fls_LengthType length);
+Std_ReturnType Fls_BlankCheck(Fls_AddressType address, Fls_LengthType length);
+void Fls_Cancel(void);
+void Fls_SetMode(MemIf_ModeType mode);
+MemIf_StatusType Fls_GetStatus(void);
+MemIf_JobResultType Fls_GetJobResult(void);
+void Fls_GetVersionInfo(Std_VersionInfoType *info);
 #endif

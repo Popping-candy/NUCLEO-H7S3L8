@@ -1,11 +1,29 @@
 #include <stddef.h>
 #include "Efls_Drv.h"
 #include "Efls_Reg.h"
+#include "SchM.h"
 
 extern const uint8 __efls_start[];
 extern const uint8 __FLASH_BEGIN[];
 
 static uint32 lastFlags;
+static bool owned;
+
+bool Efls_DrvAcquire(void)
+{
+    uint32 key = SchM_Enter();
+    bool acquired = !owned;
+    if (acquired) { owned = true; }
+    SchM_Exit(key);
+    return acquired;
+}
+
+void Efls_DrvRelease(void)
+{
+    uint32 key = SchM_Enter();
+    owned = false;
+    SchM_Exit(key);
+}
 
 static bool Efls_InRange(uint32 offset, uint32 length)
 {

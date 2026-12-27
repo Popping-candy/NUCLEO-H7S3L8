@@ -53,7 +53,9 @@ bool Efls_RegDataCacheEnabled(void)
 /* 由启动代码复制到 AXI SRAM。发起擦写后避免同 Bank 取指。
  * 调用方屏蔽可屏蔽中断，words 指向 RAM 中已准备好的 16 字节。
  */
-__attribute__((section(".RamFunc"), noinline))
+#define EFLS_START_SEC_CODE_RAM
+#include "MemMap.h"
+MCAL_SECTION
 static Efls_ResultType Efls_RegRun(uint32 command, uintptr_t address,
                                   const uint16 *words, uint32 *flags)
 {
@@ -104,6 +106,9 @@ static Efls_ResultType Efls_RegRun(uint32 command, uintptr_t address,
     EFLS_FLASH_CR = (EFLS_FLASH_CR & ~EFLS_OP_MASK) | EFLS_LOCK;
     return (*flags & EFLS_ERROR_MASK) != 0U ? EFLS_CONTROLLER_ERROR : EFLS_OK;
 }
+
+#define EFLS_STOP_SEC_CODE_RAM
+#include "MemMap.h"
 
 Efls_ResultType Efls_RegErase(uint32 sector, uint32 *flags)
 {
